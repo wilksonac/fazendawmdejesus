@@ -1673,6 +1673,7 @@
 
             const termoUpper = (termo || '').toUpperCase().trim();
             const termoDigits = (termo || '').replace(/\D/g, '');
+            const normalizarChave = (str) => (str || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
 
             // Unifica todos os clientes conhecidos (de egg_customers e egg_sales)
             const mapaUnificado = {};
@@ -1680,27 +1681,23 @@
             // 1. De clientes cadastrados no Firestore
             window.clientesFidelidade.forEach(c => {
                 if (!c.nome) return;
-                const chave = c.nome.toUpperCase().trim();
+                const chave = normalizarChave(c.nome);
+                if (!chave) return;
                 mapaUnificado[chave] = {
-                    nome: c.nome,
-                    whatsapp: c.whatsapp || '',
-                    saldo_30: c.saldo_30 || 0,
-                    saldo_12: c.saldo_12 || 0,
-                    saldo_10: c.saldo_10 || 0
+                    nome: c.nome.trim(),
+                    whatsapp: c.whatsapp || ''
                 };
             });
 
             // 2. De histórico de vendas
             window.vendasOvos.forEach(v => {
                 if (!v.cliente) return;
-                const chave = v.cliente.toUpperCase().trim();
+                const chave = normalizarChave(v.cliente);
+                if (!chave) return;
                 if (!mapaUnificado[chave]) {
                     mapaUnificado[chave] = {
-                        nome: v.cliente,
-                        whatsapp: v.whatsapp || '',
-                        saldo_30: 0,
-                        saldo_12: 0,
-                        saldo_10: 0
+                        nome: v.cliente.trim(),
+                        whatsapp: v.whatsapp || ''
                     };
                 } else if (v.whatsapp && !mapaUnificado[chave].whatsapp) {
                     mapaUnificado[chave].whatsapp = v.whatsapp;
@@ -1802,22 +1799,20 @@
 
         async function atualizarFichaClienteFidelidade(nomeCliente, whatsapp) {
             if (!nomeCliente) return;
-            const clienteId = nomeCliente.toUpperCase().trim().replace(/[^A-Z0-9]/g, '_');
+            const chaveCliente = (nomeCliente || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+            const clienteId = chaveCliente.replace(/[^A-Z0-9]/g, '_');
             const docRef = doc(db, PATH_CLIENTES, clienteId);
             const docSnap = await getDoc(docRef);
 
             let dados = {
                 id: clienteId,
-                nome: nomeCliente,
+                nome: nomeCliente.trim(),
                 updated_at: new Date()
             };
-            if (whatsapp) dados.whatsapp = whatsapp;
+            if (whatsapp) dados.whatsapp = whatsapp.trim();
 
             if (!docSnap.exists()) {
                 dados.created_at = new Date();
-                dados.saldo_30 = 0;
-                dados.saldo_12 = 0;
-                dados.saldo_10 = 0;
                 dados.historico_brindes = [];
             }
 
@@ -1892,16 +1887,20 @@
             const container = document.getElementById('lista-clientes-fidelidade');
             container.innerHTML = '';
 
+            const normalizarChave = (str) => (str || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+
             // Calcular pontos e histórico de cada cliente a partir de suas vendas
             const mapaClientes = {};
 
             // 1. Processar todas as vendas existentes
             window.vendasOvos.forEach(v => {
                 if (!v.cliente) return;
-                const chave = v.cliente.toUpperCase().trim();
+                const chave = normalizarChave(v.cliente);
+                if (!chave) return;
+
                 if (!mapaClientes[chave]) {
                     mapaClientes[chave] = {
-                        nome: v.cliente,
+                        nome: v.cliente.trim(),
                         whatsapp: v.whatsapp || '',
                         totalGasto: 0,
                         totalPedidos: 0,
@@ -1915,23 +1914,28 @@
                 if (v.whatsapp && !mapaClientes[chave].whatsapp) mapaClientes[chave].whatsapp = v.whatsapp;
 
                 // Regra de Negócio: Somente pedidos ENTREGUES e PAGOS pontuam para a fidelidade e faturamento efetivo
-                const isEntregueEPago = (v.status_entrega === 'ENTREGUE' && v.status_pagamento === 'PAGO');
+                const stEntrega = (v.status_entrega || '').toString().toUpperCase().trim();
+                const stPagamento = (v.status_pagamento || '').toString().toUpperCase().trim();
+                const isEntregueEPago = (stEntrega === 'ENTREGUE' && stPagamento === 'PAGO');
+
                 if (isEntregueEPago) {
                     mapaClientes[chave].pedidosConcluidos += 1;
-                    mapaClientes[chave].totalGasto += (v.valor_total || 0);
-                    mapaClientes[chave].comprados_30 += (v.qtd_cartela_30 || 0);
-                    mapaClientes[chave].comprados_12 += (v.qtd_duzia_12 || 0);
-                    mapaClientes[chave].comprados_10 += (v.qtd_dezena_10 || 0);
+                    mapaClientes[chave].totalGasto += (Number(v.valor_total) || 0);
+                    mapaClientes[chave].comprados_30 += (Number(v.qtd_cartela_30) || 0);
+                    mapaClientes[chave].comprados_12 += (Number(v.qtd_duzia_12) || 0);
+                    mapaClientes[chave].comprados_10 += (Number(v.qtd_dezena_10) || 0);
                 }
             });
 
             // 2. Mesclar clientes cadastrados no Firestore (egg_customers)
             window.clientesFidelidade.forEach(cf => {
                 if (!cf.nome) return;
-                const chave = cf.nome.toUpperCase().trim();
+                const chave = normalizarChave(cf.nome);
+                if (!chave) return;
+
                 if (!mapaClientes[chave]) {
                     mapaClientes[chave] = {
-                        nome: cf.nome,
+                        nome: cf.nome.trim(),
                         whatsapp: cf.whatsapp || '',
                         totalGasto: 0,
                         totalPedidos: 0,
@@ -1964,8 +1968,13 @@
             let brindesProntosTotal = 0;
 
             clientesArray.forEach(c => {
-                const clienteId = c.nome.toUpperCase().trim().replace(/[^A-Z0-9]/g, '_');
-                const docFirestore = window.clientesFidelidade.find(x => x.id === clienteId);
+                const chaveCliente = normalizarChave(c.nome);
+                const clienteIdSlug = chaveCliente.replace(/[^A-Z0-9]/g, '_');
+                const docFirestore = window.clientesFidelidade.find(x => {
+                    if (x.id && (x.id === clienteIdSlug || normalizarChave(x.id) === chaveCliente)) return true;
+                    if (x.nome && normalizarChave(x.nome) === chaveCliente) return true;
+                    return false;
+                });
 
                 const historicoBrindes = docFirestore && docFirestore.historico_brindes ? docFirestore.historico_brindes : [];
                 const brindesTotalQtd = historicoBrindes.length;
@@ -1979,18 +1988,18 @@
                 const meta12 = window.metasFidelidade.meta_12 || 12;
                 const meta10 = window.metasFidelidade.meta_10 || 10;
 
-                // Saldo atual de cada categoria
-                let saldo30 = (docFirestore && docFirestore.saldo_30 !== undefined)
-                    ? docFirestore.saldo_30
-                    : Math.max(0, c.comprados_30 - (brindes_30 * meta30));
+                // Saldo automático calculado sempre a partir dos pedidos ENTREGUES e PAGOS menos brindes entregues
+                const auto30 = Math.max(0, c.comprados_30 - (brindes_30 * meta30));
+                const auto12 = Math.max(0, c.comprados_12 - (brindes_12 * meta12));
+                const auto10 = Math.max(0, c.comprados_10 - (brindes_10 * meta10));
 
-                let saldo12 = (docFirestore && docFirestore.saldo_12 !== undefined)
-                    ? docFirestore.saldo_12
-                    : Math.max(0, c.comprados_12 - (brindes_12 * meta12));
+                const ajuste30 = (docFirestore && docFirestore.ajuste_saldo_30 !== undefined) ? Number(docFirestore.ajuste_saldo_30) : 0;
+                const ajuste12 = (docFirestore && docFirestore.ajuste_saldo_12 !== undefined) ? Number(docFirestore.ajuste_saldo_12) : 0;
+                const ajuste10 = (docFirestore && docFirestore.ajuste_saldo_10 !== undefined) ? Number(docFirestore.ajuste_saldo_10) : 0;
 
-                let saldo10 = (docFirestore && docFirestore.saldo_10 !== undefined)
-                    ? docFirestore.saldo_10
-                    : Math.max(0, c.comprados_10 - (brindes_10 * meta10));
+                let saldo30 = Math.max(0, auto30 + ajuste30);
+                let saldo12 = Math.max(0, auto12 + ajuste12);
+                let saldo10 = Math.max(0, auto10 + ajuste10);
 
                 const pronto30 = saldo30 >= meta30;
                 const pronto12 = saldo12 >= meta12;
@@ -2187,35 +2196,16 @@
             const nome = clienteSelecionadoParaBrinde;
             const tipo = tipoBrindeSelecionado;
             const desc = document.getElementById('modal-brinde-desc').value.trim() || `1 Brinde de Ovos (${tipo} unid.)`;
-            const clienteId = nome.toUpperCase().trim().replace(/[^A-Z0-9]/g, '_');
+            const chaveCliente = (nome || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+            const clienteId = chaveCliente.replace(/[^A-Z0-9]/g, '_');
 
             try {
                 const docRef = doc(db, PATH_CLIENTES, clienteId);
                 const docSnap = await getDoc(docRef);
 
                 let historicoBrindes = [];
-                let saldo30 = undefined, saldo12 = undefined, saldo10 = undefined;
-
-                if (docSnap.exists()) {
-                    const d = docSnap.data();
-                    historicoBrindes = d.historico_brindes || [];
-                    saldo30 = d.saldo_30;
-                    saldo12 = d.saldo_12;
-                    saldo10 = d.saldo_10;
-                }
-
-                const meta = window.metasFidelidade['meta_' + tipo] || (tipo === '30' ? 30 : tipo === '12' ? 12 : 10);
-
-                // Desconta meta do saldo específico
-                if (tipo === '30') {
-                    const atual = saldo30 !== undefined ? saldo30 : meta;
-                    saldo30 = Math.max(0, atual - meta);
-                } else if (tipo === '12') {
-                    const atual = saldo12 !== undefined ? saldo12 : meta;
-                    saldo12 = Math.max(0, atual - meta);
-                } else if (tipo === '10') {
-                    const atual = saldo10 !== undefined ? saldo10 : meta;
-                    saldo10 = Math.max(0, atual - meta);
+                if (docSnap.exists() && docSnap.data().historico_brindes) {
+                    historicoBrindes = docSnap.data().historico_brindes;
                 }
 
                 historicoBrindes.push({
@@ -2225,16 +2215,12 @@
                     ciclo: historicoBrindes.filter(b => b.tipo === tipo).length + 1
                 });
 
-                const updateData = {
-                    nome: nome,
+                await setDoc(docRef, {
+                    id: clienteId,
+                    nome: nome.trim(),
                     historico_brindes: historicoBrindes,
                     updated_at: new Date()
-                };
-                if (saldo30 !== undefined) updateData.saldo_30 = saldo30;
-                if (saldo12 !== undefined) updateData.saldo_12 = saldo12;
-                if (saldo10 !== undefined) updateData.saldo_10 = saldo10;
-
-                await setDoc(docRef, updateData, { merge: true });
+                }, { merge: true });
 
                 document.getElementById('modal-entregar-brinde').classList.add('hidden');
                 showToast(`🎉 Brinde (${desc}) entregue com sucesso para ${nome}!`, "success");
@@ -2254,7 +2240,8 @@
             const listaBrindes = document.getElementById('hist-lista-brindes');
             listaBrindes.innerHTML = '<p class="text-xs text-stone-400">Carregando brindes...</p>';
 
-            const clienteId = nome.toUpperCase().trim().replace(/[^A-Z0-9]/g, '_');
+            const chaveCliente = (nome || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+            const clienteId = chaveCliente.replace(/[^A-Z0-9]/g, '_');
             const docSnap = await getDoc(doc(db, PATH_CLIENTES, clienteId));
 
             listaBrindes.innerHTML = '';
@@ -2288,8 +2275,10 @@
         };
 
         window.abrirModalAjusteManual = (nome, s30, s12, s10) => {
+            const chaveCliente = (nome || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+            const clienteId = chaveCliente.replace(/[^A-Z0-9]/g, '_');
             document.getElementById('ajuste-saldo-cliente-nome').innerText = nome;
-            document.getElementById('ajuste-saldo-cliente-id').value = nome.toUpperCase().trim().replace(/[^A-Z0-9]/g, '_');
+            document.getElementById('ajuste-saldo-cliente-id').value = clienteId;
             document.getElementById('ajuste-saldo-30').value = s30;
             document.getElementById('ajuste-saldo-12').value = s12;
             document.getElementById('ajuste-saldo-10').value = s10;
@@ -2303,17 +2292,54 @@
             const s12 = parseInt(document.getElementById('ajuste-saldo-12').value) || 0;
             const s10 = parseInt(document.getElementById('ajuste-saldo-10').value) || 0;
 
+            const chaveCliente = (nome || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+
+            // Calcula o saldo automático atual deste cliente
+            let comprados30 = 0, comprados12 = 0, comprados10 = 0;
+            window.vendasOvos.forEach(v => {
+                if (!v.cliente) return;
+                const chaveVenda = (v.cliente || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
+                if (chaveVenda === chaveCliente) {
+                    const stEntrega = (v.status_entrega || '').toString().toUpperCase().trim();
+                    const stPagamento = (v.status_pagamento || '').toString().toUpperCase().trim();
+                    if (stEntrega === 'ENTREGUE' && stPagamento === 'PAGO') {
+                        comprados30 += (Number(v.qtd_cartela_30) || 0);
+                        comprados12 += (Number(v.qtd_duzia_12) || 0);
+                        comprados10 += (Number(v.qtd_dezena_10) || 0);
+                    }
+                }
+            });
+
+            const docFirestore = window.clientesFidelidade.find(x => x.id === clienteId || (x.nome && (x.nome || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ') === chaveCliente));
+            const hist = docFirestore && docFirestore.historico_brindes ? docFirestore.historico_brindes : [];
+            const b30 = hist.filter(b => b.tipo === '30' || (!b.tipo && b.brinde && b.brinde.includes('30'))).length;
+            const b12 = hist.filter(b => b.tipo === '12' || (!b.tipo && b.brinde && b.brinde.includes('12'))).length;
+            const b10 = hist.filter(b => b.tipo === '10' || (!b.tipo && b.brinde && b.brinde.includes('10'))).length;
+
+            const m30 = window.metasFidelidade.meta_30 || 30;
+            const m12 = window.metasFidelidade.meta_12 || 12;
+            const m10 = window.metasFidelidade.meta_10 || 10;
+
+            const auto30 = Math.max(0, comprados30 - (b30 * m30));
+            const auto12 = Math.max(0, comprados12 - (b12 * m12));
+            const auto10 = Math.max(0, comprados10 - (b10 * m10));
+
+            const aj30 = s30 - auto30;
+            const aj12 = s12 - auto12;
+            const aj10 = s10 - auto10;
+
             try {
                 await setDoc(doc(db, PATH_CLIENTES, clienteId), {
-                    nome: nome,
-                    saldo_30: s30,
-                    saldo_12: s12,
-                    saldo_10: s10,
+                    id: clienteId,
+                    nome: nome.trim(),
+                    ajuste_saldo_30: aj30,
+                    ajuste_saldo_12: aj12,
+                    ajuste_saldo_10: aj10,
                     updated_at: new Date()
                 }, { merge: true });
 
                 document.getElementById('modal-ajustar-saldo-manual').classList.add('hidden');
-                showToast("Saldos de fidelidade atualizados!", "info");
+                showToast("Saldos de fidelidade ajustados com sucesso!", "info");
                 carregarOvosCompleto();
             } catch (e) {
                 showToast("Erro: " + e.message, "error");
