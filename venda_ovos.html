@@ -244,72 +244,81 @@
              ═══════════════════════════════════════════════════════ -->
         <div id="tela-encomendas" class="space-y-3.5 fade-in">
             
-            <!-- Resumo / Cockpit de Encomendas Otimizado -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <!-- Card 1: Total de Ovos Encomendados & Valor a Receber -->
-                <div class="agro-card p-3 border-amber-300 bg-gradient-to-r from-amber-50/90 via-amber-50/40 to-emerald-50/40 flex items-center justify-between shadow-sm">
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-black uppercase text-amber-900 tracking-wider flex items-center gap-1">
-                                <i class="fas fa-egg text-amber-600"></i> Total de Ovos
-                            </span>
-                            <span class="text-[9px] font-extrabold text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-full" id="kpi-total-embalagens">0 emb.</span>
-                        </div>
-                        <div class="flex items-baseline gap-1.5 mt-0.5">
-                            <span class="text-xl sm:text-2xl font-black text-amber-950 font-mono" id="kpi-total-ovos-geral">0</span>
-                            <span class="text-xs text-amber-800 font-bold font-mono">ovos</span>
-                        </div>
-                    </div>
-                    <div class="text-right border-l border-amber-200/70 pl-3">
-                        <span class="text-[10px] font-black uppercase text-emerald-800 tracking-wider flex items-center justify-end gap-1">
-                            <i class="fas fa-hand-holding-dollar text-emerald-600"></i> A Receber
-                        </span>
-                        <div class="mt-0.5">
-                            <span class="text-base sm:text-lg font-black text-emerald-900 font-mono" id="kpi-valor-pendente">R$ 0,00</span>
-                        </div>
-                    </div>
+            <!-- Resumo / Cockpit de Encomendas Dinâmico (Reflete o Lote e Lado Selecionados) -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+                        <i class="fas fa-filter text-amber-600"></i> Resumo do Filtro:
+                        <span id="kpi-contexto-filtro" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 font-extrabold normal-case">Lote Atual • Todos</span>
+                    </span>
+                    <span id="kpi-contexto-pedidos" class="text-[10px] font-bold text-stone-500 font-mono">0 pedidos</span>
                 </div>
-
-                <!-- Card 2: Distribuição Unificada por Embalagem (30, 12 e 10) -->
-                <div class="agro-card p-2.5 border-stone-200 bg-white flex items-center justify-between shadow-sm divide-x divide-stone-100">
-                    <!-- Cartelas (30) -->
-                    <div class="flex-1 text-center px-1">
-                        <span class="text-[9px] font-extrabold uppercase text-amber-800 tracking-wider block">Cartelas (30)</span>
-                        <div class="flex flex-col items-center justify-center mt-0.5">
-                            <span class="text-base sm:text-lg font-black text-amber-950 font-mono" id="kpi-cartelas-30">0</span>
-                            <span class="text-[9px] text-amber-700 font-bold font-mono" id="kpi-ovos-30">0 ovos</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- Card 1: Total de Ovos Encomendados & Valor a Receber -->
+                    <div class="agro-card p-3 border-amber-300 bg-gradient-to-r from-amber-50/90 via-amber-50/40 to-emerald-50/40 flex items-center justify-between shadow-sm">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-black uppercase text-amber-900 tracking-wider flex items-center gap-1">
+                                    <i class="fas fa-egg text-amber-600"></i> Total de Ovos
+                                </span>
+                                <span class="text-[9px] font-extrabold text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-full" id="kpi-total-embalagens">0 emb.</span>
+                            </div>
+                            <div class="flex items-baseline gap-1.5 mt-0.5">
+                                <span class="text-xl sm:text-2xl font-black text-amber-950 font-mono" id="kpi-total-ovos-geral">0</span>
+                                <span class="text-xs text-amber-800 font-bold font-mono">ovos</span>
+                            </div>
+                        </div>
+                        <div class="text-right border-l border-amber-200/70 pl-3">
+                            <span class="text-[10px] font-black uppercase text-emerald-800 tracking-wider flex items-center justify-end gap-1">
+                                <i class="fas fa-hand-holding-dollar text-emerald-600"></i> A Receber
+                            </span>
+                            <div class="mt-0.5">
+                                <span class="text-base sm:text-lg font-black text-emerald-900 font-mono" id="kpi-valor-pendente">R$ 0,00</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Dúzias (12) -->
-                    <div class="flex-1 text-center px-1">
-                        <span class="text-[9px] font-extrabold uppercase text-stone-600 tracking-wider block">Dúzias (12)</span>
-                        <div class="flex flex-col items-center justify-center mt-0.5">
-                            <span class="text-base sm:text-lg font-black text-stone-800 font-mono" id="kpi-duzias-12">0</span>
-                            <span class="text-[9px] text-stone-500 font-bold font-mono" id="kpi-ovos-12">0 ovos</span>
+                    <!-- Card 2: Distribuição Unificada por Embalagem (30, 12 e 10) -->
+                    <div class="agro-card p-2.5 border-stone-200 bg-white flex items-center justify-between shadow-sm divide-x divide-stone-100">
+                        <!-- Cartelas (30) -->
+                        <div class="flex-1 text-center px-1">
+                            <span class="text-[9px] font-extrabold uppercase text-amber-800 tracking-wider block">Cartelas (30)</span>
+                            <div class="flex flex-col items-center justify-center mt-0.5">
+                                <span class="text-base sm:text-lg font-black text-amber-950 font-mono" id="kpi-cartelas-30">0</span>
+                                <span class="text-[9px] text-amber-700 font-bold font-mono" id="kpi-ovos-30">0 ovos</span>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Dezenas (10) -->
-                    <div class="flex-1 text-center px-1">
-                        <span class="text-[9px] font-extrabold uppercase text-stone-600 tracking-wider block">Dezenas (10)</span>
-                        <div class="flex flex-col items-center justify-center mt-0.5">
-                            <span class="text-base sm:text-lg font-black text-stone-800 font-mono" id="kpi-dezenas-10">0</span>
-                            <span class="text-[9px] text-stone-500 font-bold font-mono" id="kpi-ovos-10">0 ovos</span>
+                        <!-- Dúzias (12) -->
+                        <div class="flex-1 text-center px-1">
+                            <span class="text-[9px] font-extrabold uppercase text-stone-600 tracking-wider block">Dúzias (12)</span>
+                            <div class="flex flex-col items-center justify-center mt-0.5">
+                                <span class="text-base sm:text-lg font-black text-stone-800 font-mono" id="kpi-duzias-12">0</span>
+                                <span class="text-[9px] text-stone-500 font-bold font-mono" id="kpi-ovos-12">0 ovos</span>
+                            </div>
+                        </div>
+
+                        <!-- Dezenas (10) -->
+                        <div class="flex-1 text-center px-1">
+                            <span class="text-[9px] font-extrabold uppercase text-stone-600 tracking-wider block">Dezenas (10)</span>
+                            <div class="flex flex-col items-center justify-center mt-0.5">
+                                <span class="text-base sm:text-lg font-black text-stone-800 font-mono" id="kpi-dezenas-10">0</span>
+                                <span class="text-[9px] text-stone-500 font-bold font-mono" id="kpi-ovos-10">0 ovos</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Banner Inteligente de Separação por Remessa (Cards Clicáveis para Filtrar) -->
+            <!-- Banner Inteligente de Separação por Remessa (Cards Clicáveis e Isolados) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <!-- Bloco 1: Entregas Imediatas (Esta Semana + Pendências) -->
+                <!-- Bloco 1: Somente Lote Atual (Esta Semana — sem misturar atrasados) -->
                 <div id="card-remessa-banner-atual" onclick="selecionarFiltroRemessa('ATUAL')"
                     class="agro-card p-3 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50/80 to-white flex items-center justify-between cursor-pointer hover:shadow-md hover:border-amber-400 active:scale-[0.99] transition select-none ring-2 ring-amber-500"
-                    title="Toque para filtrar encomendas deste lote para entregar agora">
+                    title="Toque para filtrar encomendas somente do lote atual">
                     <div>
                         <span class="text-[10px] font-black uppercase text-amber-900 tracking-wider flex items-center gap-1.5">
-                            <i class="fas fa-truck-ramp-box text-amber-600"></i> Entregar Agora (Esta Semana)
+                            <i class="fas fa-truck-ramp-box text-amber-600"></i> Entregar Agora (Lote Atual)
                         </span>
                         <div class="flex items-baseline gap-2 mt-0.5">
                             <span class="text-base font-black text-stone-900 font-mono" id="kpi-remessa-atual-cartelas">0 cartelas</span>
@@ -327,7 +336,7 @@
                     </div>
                 </div>
 
-                <!-- Bloco 2: Agendadas para o Próximo Domingo -->
+                <!-- Bloco 2: Somente Agendadas para o Próximo Fim de Semana -->
                 <div id="card-remessa-banner-proximo" onclick="selecionarFiltroRemessa('PROXIMO')"
                     class="agro-card p-3 border-l-4 border-l-sky-500 bg-gradient-to-r from-sky-50/80 to-white flex items-center justify-between cursor-pointer hover:shadow-md hover:border-sky-400 active:scale-[0.99] transition select-none"
                     title="Toque para filtrar encomendas agendadas para o próximo fim de semana">
@@ -350,6 +359,60 @@
                         <span class="text-[9px] font-bold text-sky-800 bg-sky-100/80 px-2 py-0.5 rounded-full mt-1 inline-block" id="lbl-data-remessa-prox">Dom, --</span>
                     </div>
                 </div>
+
+                <!-- Bloco 3: Pendências Anteriores (Isolado — não soma no Lote Atual nem no Próximo) -->
+                <div id="card-remessa-banner-atrasado" onclick="selecionarFiltroRemessa('ATRASADO')"
+                    class="hidden sm:col-span-2 agro-card p-3 border-l-4 border-l-rose-500 bg-gradient-to-r from-rose-50/90 to-white flex items-center justify-between cursor-pointer hover:shadow-md hover:border-rose-400 active:scale-[0.99] transition select-none"
+                    title="Toque para ver pedidos de lotes anteriores ainda não entregues (contabilizados separadamente)">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-rose-900 tracking-wider flex items-center gap-1.5">
+                            <i class="fas fa-triangle-exclamation text-rose-600"></i> Pendências Anteriores (Não Entregues)
+                        </span>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-base font-black text-rose-950 font-mono" id="kpi-remessa-atrasado-cartelas">0 cartelas</span>
+                            <span class="text-xs text-rose-700/80" id="kpi-remessa-atrasado-pedidos">(0 pedidos)</span>
+                        </div>
+                    </div>
+                    <div class="text-right flex flex-col items-end justify-center">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs sm:text-sm font-black font-mono text-rose-900" id="kpi-remessa-atrasado-valor">R$ 0,00</span>
+                            <span class="text-[10px] font-black text-rose-950 bg-rose-200/90 px-1.5 py-0.5 rounded-full font-mono flex items-center gap-1 shadow-sm" id="kpi-remessa-atrasado-ovos">
+                                <i class="fas fa-egg text-[9px] text-rose-700"></i> 0 ovos
+                            </span>
+                        </div>
+                        <span class="text-[9px] font-bold text-rose-800 bg-rose-100/90 px-2 py-0.5 rounded-full mt-1 inline-block">Lotes anteriores (separado)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtro de Separação por Lado (Norma e Jardeilson x Wilkson e Josy) -->
+            <div class="agro-card p-2 border border-stone-200 bg-white flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-black uppercase text-stone-500 tracking-wider px-1.5 flex items-center gap-1">
+                    <i class="fas fa-users text-stone-400"></i> Lado:
+                </span>
+                <button type="button" onclick="selecionarFiltroResponsavel('ALL')" id="btn-filtro-resp-ALL"
+                    class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 bg-stone-800 text-white shadow-sm flex items-center gap-1.5">
+                    <span>Todos</span>
+                    <span class="px-1.5 py-0.2 bg-white/20 text-white rounded-full text-[10px] font-mono" id="badge-resp-all">0</span>
+                </button>
+                <button type="button" onclick="selecionarFiltroResponsavel('NORMA_JARDEILSON')" id="btn-filtro-resp-NORMA_JARDEILSON"
+                    class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 bg-teal-50 text-teal-900 border border-teal-200 hover:bg-teal-100 flex items-center gap-1.5">
+                    <i class="fas fa-user-group text-[10px] text-teal-600"></i>
+                    <span>Norma e Jardeilson</span>
+                    <span class="px-1.5 py-0.2 bg-teal-200/80 text-teal-950 rounded-full text-[10px] font-mono" id="badge-resp-norma">0</span>
+                </button>
+                <button type="button" onclick="selecionarFiltroResponsavel('WILKSON_JOSY')" id="btn-filtro-resp-WILKSON_JOSY"
+                    class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 bg-orange-50 text-orange-900 border border-orange-200 hover:bg-orange-100 flex items-center gap-1.5">
+                    <i class="fas fa-user-group text-[10px] text-orange-600"></i>
+                    <span>Wilkson e Josy</span>
+                    <span class="px-1.5 py-0.2 bg-orange-200/80 text-orange-950 rounded-full text-[10px] font-mono" id="badge-resp-wilkson">0</span>
+                </button>
+                <button type="button" onclick="selecionarFiltroResponsavel('SEM_LADO')" id="btn-filtro-resp-SEM_LADO"
+                    class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 bg-stone-100 text-stone-700 border border-stone-300 hover:bg-stone-200 flex items-center gap-1.5">
+                    <i class="fas fa-circle-question text-[10px] text-stone-500"></i>
+                    <span>Sem lado</span>
+                    <span class="px-1.5 py-0.2 bg-stone-200 text-stone-800 rounded-full text-[10px] font-mono" id="badge-resp-semlado">0</span>
+                </button>
             </div>
 
             <!-- Pílulas Rápidas de Navegação / Status -->
@@ -365,13 +428,6 @@
                     class="filtro-remessa-btn px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 flex items-center gap-1.5 whitespace-nowrap transition active:scale-95 shadow-sm">
                     <i class="fas fa-circle-check text-emerald-600"></i>
                     <span>Entregues</span>
-                </button>
-
-                <button type="button" onclick="selecionarFiltroRemessa('ATRASADO')" id="btn-filtro-remessa-ATRASADO"
-                    class="filtro-remessa-btn hidden px-3 py-1.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 flex items-center gap-1.5 whitespace-nowrap transition active:scale-95 shadow-sm">
-                    <i class="fas fa-triangle-exclamation text-rose-600"></i>
-                    <span>⚠️ Pendências Anteriores</span>
-                    <span class="px-1.5 py-0.2 bg-rose-200 text-rose-900 rounded-full text-[10px]" id="badge-filtro-atrasado">0</span>
                 </button>
             </div>
 
@@ -466,6 +522,27 @@
                                     class="w-full bg-stone-50 border border-stone-300 rounded-xl pl-3 pr-8 py-2.5 text-xs font-medium text-stone-800 focus:outline-none focus:border-amber-500 shadow-sm transition">
                                 <i class="fab fa-whatsapp absolute right-3 top-3 text-emerald-600 text-xs pointer-events-none"></i>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Lado / Responsável pela Encomenda -->
+                    <div id="box-pedido-responsavel" class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2 transition">
+                        <label class="block text-xs font-bold text-stone-700 flex items-center justify-between">
+                            <span>Lado / Responsável <span class="text-rose-500">*</span></span>
+                            <span class="text-[10px] text-emerald-700 font-bold" id="badge-preenchimento-resp"></span>
+                        </label>
+                        <input type="hidden" id="pedido-responsavel" value="">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-resp-NORMA_JARDEILSON" onclick="selecionarResponsavelPedido('NORMA_JARDEILSON')"
+                                class="py-2.5 px-3 rounded-xl border border-teal-200 bg-white hover:bg-teal-50 text-teal-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i class="fas fa-user-group text-teal-600"></i>
+                                <span>Norma e Jardeilson</span>
+                            </button>
+                            <button type="button" id="btn-resp-WILKSON_JOSY" onclick="selecionarResponsavelPedido('WILKSON_JOSY')"
+                                class="py-2.5 px-3 rounded-xl border border-orange-200 bg-white hover:bg-orange-50 text-orange-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                                <i class="fas fa-user-group text-orange-600"></i>
+                                <span>Wilkson e Josy</span>
+                            </button>
                         </div>
                     </div>
 
@@ -1113,7 +1190,7 @@
             if (user) {
                 document.getElementById('tela-login').classList.add('hidden');
                 if (user.photoURL) document.getElementById('user-avatar').src = user.photoURL;
-                definirDataEntrega('sabado');
+                definirDataEntrega('proximo_domingo');
                 carregarOvosCompleto();
             } else {
                 document.getElementById('tela-login').classList.remove('hidden');
@@ -1182,28 +1259,123 @@
             };
         }
 
+        // Helpers de Lado / Responsável pela Encomenda
+        const LADOS_META = {
+            NORMA_JARDEILSON: {
+                label: 'Norma e Jardeilson',
+                short: 'Norma & Jardeilson',
+                badgeClass: 'bg-teal-100 text-teal-900 border-teal-300',
+                iconClass: 'text-teal-700'
+            },
+            WILKSON_JOSY: {
+                label: 'Wilkson e Josy',
+                short: 'Wilkson & Josy',
+                badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
+                iconClass: 'text-orange-700'
+            }
+        };
+
+        function normalizarResponsavel(val) {
+            const s = (val || '').toString().toUpperCase().trim();
+            if (s === 'NORMA_JARDEILSON' || s.includes('NORMA') || s.includes('JARDEILSON')) return 'NORMA_JARDEILSON';
+            if (s === 'WILKSON_JOSY' || s.includes('WILKSON') || s.includes('JOSY')) return 'WILKSON_JOSY';
+            return '';
+        }
+
+        function passaFiltroResponsavel(v, filtroResp) {
+            if (!filtroResp || filtroResp === 'ALL') return true;
+            const resp = normalizarResponsavel(v.responsavel);
+            if (filtroResp === 'SEM_LADO') return !resp;
+            return resp === filtroResp;
+        }
+
         function classificarPedidoRemessa(v, ciclo) {
             if (v.status_entrega === 'ENTREGUE') return 'CONCLUIDAS';
+            if (v.status_entrega === 'CANCELADO') return 'CANCELADO';
             if (!v.data_entrega) return 'ATUAL';
             
-            // Se agendado para o próximo domingo ou datas futuras (>= domProx) -> Próxima Semana (Azul)
+            // Se agendado para o próximo domingo ou datas futuras (>= domProx) -> Próximo Fim de Semana (Azul)
             if (v.data_entrega >= ciclo.strDomProx) {
                 return 'PROXIMO';
             }
-            // Se agendado para domingos anteriores ao lote atual (< domLoteAtual) -> Remessa Anterior Atrasada (Vermelho)
+            // Se agendado para domingos anteriores ao lote atual (< domLoteAtual) -> Pendências Anteriores (Vermelho/Rosa)
             if (v.data_entrega < ciclo.strDomAtual) {
                 return 'ATRASADO';
             }
-            // Pertence ao lote trazido no último domingo (>= domLoteAtual e < domProx) -> Lote em Entrega / Esta Semana
+            // Pertence ao lote trazido no último domingo (>= domLoteAtual e < domProx) -> Lote Atual (Âmbar)
             return 'ATUAL';
         }
 
         window.filtroRemessaAtivo = 'ATUAL';
+        window.filtroResponsavelAtivo = 'ALL';
+
+        window.selecionarFiltroResponsavel = (resp) => {
+            window.filtroResponsavelAtivo = resp || 'ALL';
+
+            const mapaBotoes = {
+                ALL: {
+                    el: document.getElementById('btn-filtro-resp-ALL'),
+                    badge: document.getElementById('badge-resp-all'),
+                    active: ['bg-stone-800', 'text-white', 'shadow-sm', 'border', 'border-stone-900'],
+                    inactive: ['bg-stone-100', 'text-stone-700', 'border', 'border-stone-200', 'hover:bg-stone-200'],
+                    badgeActive: ['bg-white/20', 'text-white'],
+                    badgeInactive: ['bg-stone-200', 'text-stone-800'],
+                    iconInactive: 'text-stone-500'
+                },
+                NORMA_JARDEILSON: {
+                    el: document.getElementById('btn-filtro-resp-NORMA_JARDEILSON'),
+                    badge: document.getElementById('badge-resp-norma'),
+                    active: ['bg-teal-700', 'text-white', 'shadow-sm', 'border', 'border-teal-800'],
+                    inactive: ['bg-teal-50', 'text-teal-900', 'border', 'border-teal-200', 'hover:bg-teal-100'],
+                    badgeActive: ['bg-white/20', 'text-white'],
+                    badgeInactive: ['bg-teal-200/80', 'text-teal-950'],
+                    iconInactive: 'text-teal-600'
+                },
+                WILKSON_JOSY: {
+                    el: document.getElementById('btn-filtro-resp-WILKSON_JOSY'),
+                    badge: document.getElementById('badge-resp-wilkson'),
+                    active: ['bg-orange-600', 'text-white', 'shadow-sm', 'border', 'border-orange-700'],
+                    inactive: ['bg-orange-50', 'text-orange-900', 'border', 'border-orange-200', 'hover:bg-orange-100'],
+                    badgeActive: ['bg-white/20', 'text-white'],
+                    badgeInactive: ['bg-orange-200/80', 'text-orange-950'],
+                    iconInactive: 'text-orange-600'
+                },
+                SEM_LADO: {
+                    el: document.getElementById('btn-filtro-resp-SEM_LADO'),
+                    badge: document.getElementById('badge-resp-semlado'),
+                    active: ['bg-stone-700', 'text-white', 'shadow-sm', 'border', 'border-stone-800'],
+                    inactive: ['bg-stone-100', 'text-stone-700', 'border', 'border-stone-300', 'hover:bg-stone-200'],
+                    badgeActive: ['bg-white/20', 'text-white'],
+                    badgeInactive: ['bg-stone-200', 'text-stone-800'],
+                    iconInactive: 'text-stone-500'
+                }
+            };
+
+            Object.entries(mapaBotoes).forEach(([chave, cfg]) => {
+                if (!cfg.el) return;
+                const isActive = chave === window.filtroResponsavelAtivo;
+                cfg.el.classList.remove(...cfg.active, ...cfg.inactive);
+                cfg.el.classList.add(...(isActive ? cfg.active : cfg.inactive));
+
+                if (cfg.badge) {
+                    cfg.badge.classList.remove(...cfg.badgeActive, ...cfg.badgeInactive);
+                    cfg.badge.classList.add(...(isActive ? cfg.badgeActive : cfg.badgeInactive));
+                }
+                const icon = cfg.el.querySelector('i');
+                if (icon) {
+                    icon.classList.remove('text-white', cfg.iconInactive);
+                    icon.classList.add(isActive ? 'text-white' : cfg.iconInactive);
+                }
+            });
+
+            atualizarKPIsEncomendas();
+            aplicarFiltrosEncomendas();
+        };
 
         window.selecionarFiltroRemessa = (tipo) => {
             window.filtroRemessaAtivo = tipo;
 
-            const tipos = ['TODAS', 'CONCLUIDAS', 'ATRASADO'];
+            const tipos = ['TODAS', 'CONCLUIDAS'];
             tipos.forEach(t => {
                 const btn = document.getElementById(`btn-filtro-remessa-${t}`);
                 if (!btn) return;
@@ -1211,26 +1383,20 @@
                     if (t === 'CONCLUIDAS') {
                         btn.classList.add('active', 'border-emerald-500', 'bg-emerald-600', 'text-white');
                         btn.classList.remove('border-stone-200', 'bg-white', 'text-stone-700');
-                    } else if (t === 'ATRASADO') {
-                        btn.classList.add('active', 'border-rose-500', 'bg-rose-600', 'text-white');
-                        btn.classList.remove('border-rose-300', 'bg-rose-50', 'text-rose-800');
                     } else {
                         btn.classList.add('active', 'border-stone-400', 'bg-stone-800', 'text-white');
                         btn.classList.remove('border-stone-200', 'bg-white', 'text-stone-700');
                     }
                 } else {
                     btn.classList.remove('active', 'border-amber-400', 'bg-amber-500', 'border-emerald-500', 'bg-emerald-600', 'border-rose-500', 'bg-rose-600', 'border-stone-400', 'bg-stone-800', 'text-white');
-                    if (t === 'ATRASADO') {
-                        btn.classList.add('border-rose-300', 'bg-rose-50', 'text-rose-800');
-                    } else {
-                        btn.classList.add('border-stone-200', 'bg-white', 'text-stone-700');
-                    }
+                    btn.classList.add('border-stone-200', 'bg-white', 'text-stone-700');
                 }
             });
 
-            // Atualiza destaque visual dos Cards de Banner (Entregar Agora vs Próximo Fim de Semana)
+            // Atualiza destaque visual dos 3 Cards de Banner (Lote Atual, Próximo Fim de Semana, Pendências Anteriores)
             const cardBannerAtual = document.getElementById('card-remessa-banner-atual');
             const cardBannerProx = document.getElementById('card-remessa-banner-proximo');
+            const cardBannerAtrasado = document.getElementById('card-remessa-banner-atrasado');
             if (cardBannerAtual) {
                 if (tipo === 'ATUAL') {
                     cardBannerAtual.classList.add('ring-2', 'ring-amber-500', 'shadow-md');
@@ -1243,6 +1409,13 @@
                     cardBannerProx.classList.add('ring-2', 'ring-sky-500', 'shadow-md');
                 } else {
                     cardBannerProx.classList.remove('ring-2', 'ring-sky-500', 'shadow-md');
+                }
+            }
+            if (cardBannerAtrasado) {
+                if (tipo === 'ATRASADO') {
+                    cardBannerAtrasado.classList.add('ring-2', 'ring-rose-500', 'shadow-md');
+                } else {
+                    cardBannerAtrasado.classList.remove('ring-2', 'ring-rose-500', 'shadow-md');
                 }
             }
 
@@ -1390,7 +1563,7 @@
             }
         };
 
-        // KPIs de Encomendas & Agrupamento por Remessas
+        // KPIs de Encomendas & Agrupamento Isolado por Remessa (Lote Atual / Próximo / Pendências Anteriores)
         function atualizarKPIsEncomendas() {
             const ciclo = obterDomingosCiclo();
 
@@ -1406,12 +1579,9 @@
             if (txtBtnDomAtual) txtBtnDomAtual.innerText = `Lote Trazido (${ciclo.fmtDomAtual})`;
             if (txtBtnDomProx) txtBtnDomProx.innerText = `Próx. Domingo (${ciclo.fmtDomProx})`;
 
-            const pendentes = window.vendasOvos.filter(v => v.status_entrega === 'ENCOMENDADO');
-
-            let cartelas30 = 0;
-            let duzias12 = 0;
-            let dezenas10 = 0;
-            let aReceber = 0;
+            const pendentesGlobal = window.vendasOvos.filter(v => v.status_entrega === 'ENCOMENDADO');
+            const fResp = window.filtroResponsavelAtivo || 'ALL';
+            const pendentes = pendentesGlobal.filter(v => passaFiltroResponsavel(v, fResp));
 
             let cntAtual = 0, cartelasAtual = 0, valorAtual = 0, ovosAtual = 0, embAtual = 0;
             let cntProx = 0, cartelasProx = 0, valorProx = 0, ovosProx = 0, embProx = 0;
@@ -1424,13 +1594,6 @@
                 const val = (v.valor_total || 0);
                 const ovos = (c30 * 30) + (d12 * 12) + (d10 * 10);
                 const emb = c30 + d12 + d10;
-
-                cartelas30 += c30;
-                duzias12 += d12;
-                dezenas10 += d10;
-                if (v.status_pagamento !== 'PAGO') {
-                    aReceber += val;
-                }
 
                 const cat = classificarPedidoRemessa(v, ciclo);
                 if (cat === 'ATUAL') {
@@ -1454,79 +1617,60 @@
                 }
             });
 
-            // KPIs do Topo (Totalizador Geral de Pendências)
-            const totalOvosGeral = (cartelas30 * 30) + (duzias12 * 12) + (dezenas10 * 10);
-            const totalEmbalagensGeral = cartelas30 + duzias12 + dezenas10;
+            const fmtEmb = (emb, c30) => (emb !== c30) ? `${emb} emb.` : `${c30} ${c30 === 1 ? 'cartela' : 'cartelas'}`;
+            const fmtPed = (n) => `(${n} ${n === 1 ? 'pedido' : 'pedidos'})`;
 
-            const elTotalOvosGeral = document.getElementById('kpi-total-ovos-geral');
-            const elTotalEmbalagens = document.getElementById('kpi-total-embalagens');
-            if (elTotalOvosGeral) elTotalOvosGeral.innerText = totalOvosGeral.toLocaleString('pt-BR');
-            if (elTotalEmbalagens) elTotalEmbalagens.innerText = `${totalEmbalagensGeral} emb.`;
-
-            document.getElementById('kpi-cartelas-30').innerText = cartelas30;
-            document.getElementById('kpi-ovos-30').innerText = (cartelas30 * 30) + ' ovos';
-
-            document.getElementById('kpi-duzias-12').innerText = duzias12;
-            document.getElementById('kpi-ovos-12').innerText = (duzias12 * 12) + ' ovos';
-
-            document.getElementById('kpi-dezenas-10').innerText = dezenas10;
-            document.getElementById('kpi-ovos-10').innerText = (dezenas10 * 10) + ' ovos';
-
-            document.getElementById('kpi-valor-pendente').innerText = formatBRL(aReceber);
-
-            // Banner Inteligente (Entregar Agora = Atual + Atrasados se houver)
-            const cartelasImediatas = cartelasAtual + cartelasAtrasado;
-            const embImediatas = embAtual + embAtrasado;
-            const ovosImediatos = ovosAtual + ovosAtrasado;
-            const pedidosImediatos = cntAtual + cntAtrasado;
-            const valorImediato = valorAtual + valorAtrasado;
-
+            // Card 1: Somente Lote Atual (NÃO mistura Pendências Anteriores)
             const elRemAtualCartelas = document.getElementById('kpi-remessa-atual-cartelas');
             const elRemAtualPedidos = document.getElementById('kpi-remessa-atual-pedidos');
             const elRemAtualValor = document.getElementById('kpi-remessa-atual-valor');
             const elRemAtualOvos = document.getElementById('kpi-remessa-atual-ovos');
 
-            const labelEmbAtual = (duzias12 > 0 || dezenas10 > 0) ? `${embImediatas} emb.` : `${cartelasImediatas} cartelas`;
-            if (elRemAtualCartelas) elRemAtualCartelas.innerText = labelEmbAtual;
-            if (elRemAtualPedidos) elRemAtualPedidos.innerText = `(${pedidosImediatos} pedidos)`;
-            if (elRemAtualValor) elRemAtualValor.innerText = formatBRL(valorImediato);
-            if (elRemAtualOvos) elRemAtualOvos.innerHTML = `<i class="fas fa-egg text-[9px] text-amber-700"></i> ${ovosImediatos.toLocaleString('pt-BR')} ovos`;
+            if (elRemAtualCartelas) elRemAtualCartelas.innerText = fmtEmb(embAtual, cartelasAtual);
+            if (elRemAtualPedidos) elRemAtualPedidos.innerText = fmtPed(cntAtual);
+            if (elRemAtualValor) elRemAtualValor.innerText = formatBRL(valorAtual);
+            if (elRemAtualOvos) elRemAtualOvos.innerHTML = `<i class="fas fa-egg text-[9px] text-amber-700"></i> ${ovosAtual.toLocaleString('pt-BR')} ovos`;
 
+            // Card 2: Somente Próximo Fim de Semana
             const elRemProxCartelas = document.getElementById('kpi-remessa-prox-cartelas');
             const elRemProxPedidos = document.getElementById('kpi-remessa-prox-pedidos');
             const elRemProxValor = document.getElementById('kpi-remessa-prox-valor');
             const elRemProxOvos = document.getElementById('kpi-remessa-prox-ovos');
 
-            const labelEmbProx = (duzias12 > 0 || dezenas10 > 0) ? `${embProx} emb.` : `${cartelasProx} cartelas`;
-            if (elRemProxCartelas) elRemProxCartelas.innerText = labelEmbProx;
-            if (elRemProxPedidos) elRemProxPedidos.innerText = `(${cntProx} pedidos)`;
+            if (elRemProxCartelas) elRemProxCartelas.innerText = fmtEmb(embProx, cartelasProx);
+            if (elRemProxPedidos) elRemProxPedidos.innerText = fmtPed(cntProx);
             if (elRemProxValor) elRemProxValor.innerText = formatBRL(valorProx);
             if (elRemProxOvos) elRemProxOvos.innerHTML = `<i class="fas fa-egg text-[9px] text-sky-700"></i> ${ovosProx.toLocaleString('pt-BR')} ovos`;
 
-            // Badges das Pílulas de Navegação
-            const bAtual = document.getElementById('badge-filtro-atual');
-            const bProx = document.getElementById('badge-filtro-proximo');
-            const bAtrasado = document.getElementById('badge-filtro-atrasado');
-            const bTodas = document.getElementById('badge-filtro-todas');
-            const btnAtrasado = document.getElementById('btn-filtro-remessa-ATRASADO');
+            // Card 3: Pendências Anteriores (Isolado do Lote Atual e do Próximo)
+            const cardAtrasado = document.getElementById('card-remessa-banner-atrasado');
+            const elRemAtrasadoCartelas = document.getElementById('kpi-remessa-atrasado-cartelas');
+            const elRemAtrasadoPedidos = document.getElementById('kpi-remessa-atrasado-pedidos');
+            const elRemAtrasadoValor = document.getElementById('kpi-remessa-atrasado-valor');
+            const elRemAtrasadoOvos = document.getElementById('kpi-remessa-atrasado-ovos');
 
-            if (bAtual) bAtual.innerText = cntAtual + cntAtrasado;
-            if (bProx) bProx.innerText = cntProx;
-            if (bTodas) bTodas.innerText = pendentes.length;
+            if (elRemAtrasadoCartelas) elRemAtrasadoCartelas.innerText = fmtEmb(embAtrasado, cartelasAtrasado);
+            if (elRemAtrasadoPedidos) elRemAtrasadoPedidos.innerText = fmtPed(cntAtrasado);
+            if (elRemAtrasadoValor) elRemAtrasadoValor.innerText = formatBRL(valorAtrasado);
+            if (elRemAtrasadoOvos) elRemAtrasadoOvos.innerHTML = `<i class="fas fa-egg text-[9px] text-rose-700"></i> ${ovosAtrasado.toLocaleString('pt-BR')} ovos`;
 
-            if (bAtrasado && btnAtrasado) {
-                bAtrasado.innerText = cntAtrasado;
-                if (cntAtrasado > 0) {
-                    btnAtrasado.classList.remove('hidden');
+            if (cardAtrasado) {
+                if (cntAtrasado > 0 || window.filtroRemessaAtivo === 'ATRASADO') {
+                    cardAtrasado.classList.remove('hidden');
                 } else {
-                    btnAtrasado.classList.add('hidden');
+                    cardAtrasado.classList.add('hidden');
                 }
             }
 
+            // Badge "Todas as Encomendas" (respeitando o lado ativo)
+            const bTodas = document.getElementById('badge-filtro-todas');
+            if (bTodas) bTodas.innerText = pendentes.length;
+
+            // Badge global na aba superior
             const badgeEnc = document.getElementById('badge-total-encomendas');
             if (badgeEnc) {
-                if (pendentes.length > 0) {
-                    badgeEnc.innerText = pendentes.length;
+                if (pendentesGlobal.length > 0) {
+                    badgeEnc.innerText = pendentesGlobal.length;
                     badgeEnc.classList.remove('hidden');
                 } else {
                     badgeEnc.classList.add('hidden');
@@ -1534,32 +1678,103 @@
             }
         }
 
-        // Renderização da Lista de Encomendas com Separação Visual por Remessa
+        // Atualiza os Cards de Resumo do Topo conforme o recorte filtrado (Lote + Lado)
+        function atualizarCockpitTopo(listaFiltrada, fRemessa, fResp) {
+            let cartelas30 = 0, duzias12 = 0, dezenas10 = 0, aReceber = 0;
+
+            listaFiltrada.forEach(v => {
+                const c30 = (v.qtd_cartela_30 || 0);
+                const d12 = (v.qtd_duzia_12 || 0);
+                const d10 = (v.qtd_dezena_10 || 0);
+                const val = (v.valor_total || 0);
+
+                cartelas30 += c30;
+                duzias12 += d12;
+                dezenas10 += d10;
+                if (v.status_pagamento !== 'PAGO') {
+                    aReceber += val;
+                }
+            });
+
+            const totalOvos = (cartelas30 * 30) + (duzias12 * 12) + (dezenas10 * 10);
+            const totalEmbalagens = cartelas30 + duzias12 + dezenas10;
+
+            const elTotalOvos = document.getElementById('kpi-total-ovos-geral');
+            const elTotalEmb = document.getElementById('kpi-total-embalagens');
+            if (elTotalOvos) elTotalOvos.innerText = totalOvos.toLocaleString('pt-BR');
+            if (elTotalEmb) elTotalEmb.innerText = `${totalEmbalagens} emb.`;
+
+            document.getElementById('kpi-cartelas-30').innerText = cartelas30;
+            document.getElementById('kpi-ovos-30').innerText = (cartelas30 * 30).toLocaleString('pt-BR') + ' ovos';
+
+            document.getElementById('kpi-duzias-12').innerText = duzias12;
+            document.getElementById('kpi-ovos-12').innerText = (duzias12 * 12).toLocaleString('pt-BR') + ' ovos';
+
+            document.getElementById('kpi-dezenas-10').innerText = dezenas10;
+            document.getElementById('kpi-ovos-10').innerText = (dezenas10 * 10).toLocaleString('pt-BR') + ' ovos';
+
+            document.getElementById('kpi-valor-pendente').innerText = formatBRL(aReceber);
+
+            // Rótulo contextual do filtro ativo
+            const labelsRemessa = {
+                ATUAL: { texto: 'Lote Atual', classe: 'bg-amber-100 text-amber-900 border-amber-200' },
+                PROXIMO: { texto: 'Próximo Fim de Semana', classe: 'bg-sky-100 text-sky-900 border-sky-200' },
+                ATRASADO: { texto: 'Pendências Anteriores', classe: 'bg-rose-100 text-rose-900 border-rose-200' },
+                CONCLUIDAS: { texto: 'Entregues', classe: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
+                TODAS: { texto: 'Todas as Encomendas', classe: 'bg-stone-200 text-stone-800 border-stone-300' }
+            };
+            const labelsResp = {
+                ALL: 'Todos os Lados',
+                NORMA_JARDEILSON: 'Norma e Jardeilson',
+                WILKSON_JOSY: 'Wilkson e Josy',
+                SEM_LADO: 'Sem lado'
+            };
+
+            const remInfo = labelsRemessa[fRemessa] || labelsRemessa.TODAS;
+            const respTexto = labelsResp[fResp] || 'Todos os Lados';
+
+            const elCtx = document.getElementById('kpi-contexto-filtro');
+            if (elCtx) {
+                elCtx.className = `px-2 py-0.5 rounded-full border font-extrabold normal-case ${remInfo.classe}`;
+                elCtx.innerText = `${remInfo.texto} • ${respTexto}`;
+            }
+
+            const elCtxPed = document.getElementById('kpi-contexto-pedidos');
+            if (elCtxPed) {
+                elCtxPed.innerText = `${listaFiltrada.length} ${listaFiltrada.length === 1 ? 'pedido' : 'pedidos'}`;
+            }
+        }
+
+        // Renderização da Lista de Encomendas com Separação Visual por Remessa e Lado
         window.aplicarFiltrosEncomendas = () => {
             const ciclo = obterDomingosCiclo();
             const busca = document.getElementById('filtro-busca-encomendas').value.toUpperCase().trim();
             const fEntrega = document.getElementById('filtro-status-entrega').value;
             const fPagamento = document.getElementById('filtro-status-pagamento').value;
             const fRemessa = window.filtroRemessaAtivo || 'ATUAL';
+            const fResp = window.filtroResponsavelAtivo || 'ALL';
 
             const listaContainer = document.getElementById('lista-encomendas-cards');
             listaContainer.innerHTML = '';
 
-            const filtradas = window.vendasOvos.filter(v => {
+            // 1. Filtra por busca, entrega, pagamento e remessa (isolada!) — antes do filtro de lado
+            const baseSemLado = window.vendasOvos.filter(v => {
                 if (busca) {
+                    const respLabel = LADOS_META[normalizarResponsavel(v.responsavel)]?.label || '';
                     const mCliente = v.cliente && v.cliente.toUpperCase().includes(busca);
                     const mWhats = v.whatsapp && v.whatsapp.includes(busca);
                     const mObs = v.obs && v.obs.toUpperCase().includes(busca);
-                    if (!mCliente && !mWhats && !mObs) return false;
+                    const mResp = respLabel.toUpperCase().includes(busca);
+                    if (!mCliente && !mWhats && !mObs && !mResp) return false;
                 }
                 if (fEntrega !== 'ALL' && v.status_entrega !== fEntrega) return false;
                 if (fPagamento !== 'ALL' && v.status_pagamento !== fPagamento) return false;
 
-                // Filtro por Remessa Selecionada na Pílula
+                // Filtro por Remessa Selecionada (ATUAL não mistura mais ATRASADO!)
                 const cat = classificarPedidoRemessa(v, ciclo);
                 if (fRemessa === 'ATUAL') {
                     if (v.status_entrega === 'ENTREGUE') return false;
-                    return cat === 'ATUAL' || cat === 'ATRASADO';
+                    return cat === 'ATUAL';
                 } else if (fRemessa === 'PROXIMO') {
                     if (v.status_entrega === 'ENTREGUE') return false;
                     return cat === 'PROXIMO';
@@ -1571,6 +1786,39 @@
                 }
                 return true; // TODAS
             });
+
+            // 2. Atualiza badges dos botões de Lado com base na remessa ativa
+            let cntNorma = 0, cntWilkson = 0, cntSemLado = 0;
+            baseSemLado.forEach(v => {
+                const r = normalizarResponsavel(v.responsavel);
+                if (r === 'NORMA_JARDEILSON') cntNorma++;
+                else if (r === 'WILKSON_JOSY') cntWilkson++;
+                else cntSemLado++;
+            });
+
+            const bAll = document.getElementById('badge-resp-all');
+            const bNorma = document.getElementById('badge-resp-norma');
+            const bWilkson = document.getElementById('badge-resp-wilkson');
+            const bSemLado = document.getElementById('badge-resp-semlado');
+            const btnSemLado = document.getElementById('btn-filtro-resp-SEM_LADO');
+
+            if (bAll) bAll.innerText = baseSemLado.length;
+            if (bNorma) bNorma.innerText = cntNorma;
+            if (bWilkson) bWilkson.innerText = cntWilkson;
+            if (bSemLado) bSemLado.innerText = cntSemLado;
+            if (btnSemLado) {
+                if (cntSemLado > 0 || fResp === 'SEM_LADO') {
+                    btnSemLado.classList.remove('hidden');
+                } else {
+                    btnSemLado.classList.add('hidden');
+                }
+            }
+
+            // 3. Aplica filtro de Lado/Responsável
+            const filtradas = baseSemLado.filter(v => passaFiltroResponsavel(v, fResp));
+
+            // 4. Recalcula KPIs do Topo conforme o filtro ativo
+            atualizarCockpitTopo(filtradas, fRemessa, fResp);
 
             if (filtradas.length === 0) {
                 document.getElementById('encomendas-vazio').classList.remove('hidden');
@@ -1585,6 +1833,8 @@
                 const isPago = v.status_pagamento === 'PAGO';
                 const cat = classificarPedidoRemessa(v, ciclo);
                 const dataFmt = formatarDataBr(v.data_entrega);
+                const respKey = normalizarResponsavel(v.responsavel);
+                const respMeta = LADOS_META[respKey] || null;
 
                 // Configura estilo e badge visual conforme a remessa
                 let bordaCard = 'border-stone-200 bg-white';
@@ -1595,15 +1845,37 @@
                     badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1"><i class="fas fa-check"></i> Entregue (${dataFmt})</span>`;
                 } else if (cat === 'ATRASADO') {
                     bordaCard = 'border-l-4 border-l-rose-500 border-rose-200 bg-rose-50/20';
-                    badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center gap-1 shadow-sm"><i class="fas fa-triangle-exclamation text-rose-600"></i> ⚠️ Remessa Anterior (${dataFmt})</span>`;
+                    badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 inline-flex items-center gap-1 shadow-sm"><i class="fas fa-triangle-exclamation text-rose-600"></i> Pendência Anterior (${dataFmt})</span>`;
                 } else if (cat === 'PROXIMO') {
                     bordaCard = 'border-l-4 border-l-sky-500 border-sky-200 bg-sky-50/20';
-                    badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-900 border border-sky-300 inline-flex items-center gap-1 shadow-sm"><i class="fas fa-calendar-plus text-sky-600"></i> 🗓️ Próxima Semana (${dataFmt})</span>`;
+                    badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-900 border border-sky-300 inline-flex items-center gap-1 shadow-sm"><i class="fas fa-calendar-plus text-sky-600"></i> Próximo Lote (${dataFmt})</span>`;
                 } else {
                     // ATUAL (Lote trazido neste último fim de semana)
                     bordaCard = 'border-l-4 border-l-amber-500 border-amber-200 bg-amber-50/20';
-                    badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1 shadow-sm"><i class="fas fa-truck-ramp-box text-amber-700"></i> 🚚 Lote em Entrega (${dataFmt})</span>`;
+                    badgeRemessa = `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1 shadow-sm"><i class="fas fa-truck-ramp-box text-amber-700"></i> Lote Atual (${dataFmt})</span>`;
                 }
+
+                // Badge do Lado / Responsável
+                const badgeRespHtml = respMeta
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border inline-flex items-center gap-1 ${respMeta.badgeClass}"><i class="fas fa-user-group text-[9px] ${respMeta.iconClass}"></i> ${respMeta.short}</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-300 inline-flex items-center gap-1"><i class="fas fa-circle-question text-[9px] text-stone-400"></i> Sem lado</span>`;
+
+                // Barra rápida para atribuir lado em pedidos antigos sem responsável
+                const atribuirRapidoHtml = !respMeta ? `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-dashed border-stone-300 flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="text-[10px] font-bold text-stone-500"><i class="fas fa-tag text-stone-400"></i> Definir lado deste pedido:</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="atribuirResponsavelRapido('${v.id}', 'NORMA_JARDEILSON')"
+                                class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-teal-100 hover:bg-teal-200 text-teal-900 border border-teal-300 transition active:scale-95">
+                                + Norma & Jardeilson
+                            </button>
+                            <button type="button" onclick="atribuirResponsavelRapido('${v.id}', 'WILKSON_JOSY')"
+                                class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-orange-100 hover:bg-orange-200 text-orange-900 border border-orange-300 transition active:scale-95">
+                                + Wilkson & Josy
+                            </button>
+                        </div>
+                    </div>
+                ` : '';
 
                 card.className = `agro-card p-3.5 border ${bordaCard} space-y-2.5`;
 
@@ -1617,22 +1889,25 @@
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <h4 class="font-extrabold text-sm text-stone-900">${v.cliente}</h4>
                                 ${v.whatsapp ? `
                                     <a href="https://wa.me/55${v.whatsapp.replace(/\D/g, '')}" target="_blank" class="text-emerald-700 hover:text-emerald-800 text-xs font-bold" title="Abrir WhatsApp">
                                         <i class="fab fa-whatsapp"></i>
                                     </a>` : ''}
+                                ${badgeRespHtml}
                             </div>
                             <p class="text-xs text-stone-600 mt-0.5">${itensStr}</p>
                             ${v.obs ? `<p class="text-[11px] text-stone-400 italic">"${v.obs}"</p>` : ''}
                         </div>
 
-                        <div class="text-right flex flex-col items-end">
+                        <div class="text-right flex flex-col items-end shrink-0">
                             <span class="text-base font-black text-stone-900 font-mono">${formatBRL(v.valor_total)}</span>
                             <div class="mt-1">${badgeRemessa}</div>
                         </div>
                     </div>
+
+                    ${atribuirRapidoHtml}
 
                     <!-- Ações Rápidas do Card de Encomenda -->
                     <div class="pt-2 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1684,6 +1959,32 @@
             });
         };
 
+        // Atribuição rápida de lado em pedidos antigos direto no card
+        window.atribuirResponsavelRapido = async (id, responsavel) => {
+            const respNorm = normalizarResponsavel(responsavel);
+            if (!respNorm) return;
+            try {
+                await setDoc(doc(db, PATH_VENDAS, id), {
+                    responsavel: respNorm,
+                    updated_at: new Date()
+                }, { merge: true });
+
+                const venda = window.vendasOvos.find(x => x.id === id);
+                if (venda) {
+                    venda.responsavel = respNorm;
+                    if (venda.cliente) {
+                        await atualizarFichaClienteFidelidade(venda.cliente, venda.whatsapp || '', respNorm);
+                    }
+                }
+
+                showToast(`Lado definido: ${LADOS_META[respNorm].label}!`, "success");
+                carregarOvosCompleto();
+            } catch (e) {
+                console.error("Erro ao atribuir lado:", e);
+                showToast("Erro ao definir lado: " + e.message, "error");
+            }
+        };
+
         // Marcar Pago & Entregue com 1 Toque
         window.marcarEntregueEPago = async (id, formaAtual = 'PIX') => {
             try {
@@ -1731,17 +2032,72 @@
             }
         };
 
+        // Seleção visual do Lado / Responsável no Formulário de Pedido
+        window.selecionarResponsavelPedido = (resp, autoFilled = false) => {
+            const respNorm = normalizarResponsavel(resp);
+            const inputResp = document.getElementById('pedido-responsavel');
+            const badgeResp = document.getElementById('badge-preenchimento-resp');
+            const boxResp = document.getElementById('box-pedido-responsavel');
+            const btnNorma = document.getElementById('btn-resp-NORMA_JARDEILSON');
+            const btnWilkson = document.getElementById('btn-resp-WILKSON_JOSY');
+
+            if (inputResp) inputResp.value = respNorm;
+            if (boxResp) boxResp.classList.remove('ring-2', 'ring-rose-500', 'border-rose-400', 'bg-rose-50/40');
+
+            if (btnNorma) {
+                btnNorma.classList.remove('bg-teal-700', 'text-white', 'border-teal-800', 'shadow-md', 'ring-2', 'ring-teal-500', 'bg-white', 'hover:bg-teal-50', 'text-teal-900', 'border-teal-200');
+                const icon = btnNorma.querySelector('i');
+                if (respNorm === 'NORMA_JARDEILSON') {
+                    btnNorma.classList.add('bg-teal-700', 'text-white', 'border-teal-800', 'shadow-md', 'ring-2', 'ring-teal-500');
+                    if (icon) { icon.classList.remove('text-teal-600'); icon.classList.add('text-white'); }
+                } else {
+                    btnNorma.classList.add('bg-white', 'hover:bg-teal-50', 'text-teal-900', 'border-teal-200');
+                    if (icon) { icon.classList.remove('text-white'); icon.classList.add('text-teal-600'); }
+                }
+            }
+
+            if (btnWilkson) {
+                btnWilkson.classList.remove('bg-orange-600', 'text-white', 'border-orange-700', 'shadow-md', 'ring-2', 'ring-orange-500', 'bg-white', 'hover:bg-orange-50', 'text-orange-900', 'border-orange-200');
+                const icon = btnWilkson.querySelector('i');
+                if (respNorm === 'WILKSON_JOSY') {
+                    btnWilkson.classList.add('bg-orange-600', 'text-white', 'border-orange-700', 'shadow-md', 'ring-2', 'ring-orange-500');
+                    if (icon) { icon.classList.remove('text-orange-600'); icon.classList.add('text-white'); }
+                } else {
+                    btnWilkson.classList.add('bg-white', 'hover:bg-orange-50', 'text-orange-900', 'border-orange-200');
+                    if (icon) { icon.classList.remove('text-white'); icon.classList.add('text-orange-600'); }
+                }
+            }
+
+            if (badgeResp) {
+                if (autoFilled && respNorm) {
+                    badgeResp.innerText = '✓ Lembrado do histórico';
+                } else {
+                    badgeResp.innerText = '';
+                }
+            }
+        };
+
         // Salvar Pedido / Encomenda
         document.getElementById('formPedido').addEventListener('submit', async (e) => {
             e.preventDefault();
             const idEdit = document.getElementById('pedido-edit-id').value;
             const cliente = document.getElementById('pedido-cliente').value.trim();
             const whatsapp = document.getElementById('pedido-whatsapp').value.trim();
+            const responsavel = normalizarResponsavel(document.getElementById('pedido-responsavel').value);
             const dataEntrega = document.getElementById('pedido-data-entrega').value;
             const statusEntrega = document.getElementById('pedido-status-entrega').value;
             const statusPagamento = document.getElementById('pedido-status-pagamento').value;
             const formaPagamento = document.getElementById('pedido-forma-pagamento').value;
             const obs = document.getElementById('pedido-obs').value.trim();
+
+            if (!responsavel) {
+                const boxResp = document.getElementById('box-pedido-responsavel');
+                if (boxResp) {
+                    boxResp.classList.add('ring-2', 'ring-rose-500', 'border-rose-400', 'bg-rose-50/40');
+                    boxResp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return showToast("Selecione o lado responsável (Norma e Jardeilson ou Wilkson e Josy).", "error");
+            }
 
             const calc = calcularTotalPedido();
             if (calc.totalOvos <= 0) return showToast("Adicione ao menos uma embalagem de ovos no pedido.", "error");
@@ -1752,6 +2108,7 @@
                 const dadosPedido = {
                     cliente,
                     whatsapp,
+                    responsavel,
                     data_entrega: dataEntrega,
                     qtd_cartela_30: calc.q30,
                     preco_cartela_30: calc.p30,
@@ -1778,8 +2135,8 @@
                     showToast("Encomenda salva com sucesso!", "success");
                 }
 
-                // Atualiza/Cria Ficha do Cliente para Fidelidade
-                await atualizarFichaClienteFidelidade(cliente, whatsapp);
+                // Atualiza/Cria Ficha do Cliente para Fidelidade e lembra o lado
+                await atualizarFichaClienteFidelidade(cliente, whatsapp, responsavel);
 
                 limparFormularioPedido();
                 nav('encomendas');
@@ -1811,22 +2168,30 @@
                 if (!chave) return;
                 mapaUnificado[chave] = {
                     nome: c.nome.trim(),
-                    whatsapp: c.whatsapp || ''
+                    whatsapp: c.whatsapp || '',
+                    responsavel: normalizarResponsavel(c.responsavel)
                 };
             });
 
-            // 2. De histórico de vendas
+            // 2. De histórico de vendas (ordenado por data_entrega desc)
             window.vendasOvos.forEach(v => {
                 if (!v.cliente) return;
                 const chave = normalizarChave(v.cliente);
                 if (!chave) return;
+                const respVenda = normalizarResponsavel(v.responsavel);
                 if (!mapaUnificado[chave]) {
                     mapaUnificado[chave] = {
                         nome: v.cliente.trim(),
-                        whatsapp: v.whatsapp || ''
+                        whatsapp: v.whatsapp || '',
+                        responsavel: respVenda
                     };
-                } else if (v.whatsapp && !mapaUnificado[chave].whatsapp) {
-                    mapaUnificado[chave].whatsapp = v.whatsapp;
+                } else {
+                    if (v.whatsapp && !mapaUnificado[chave].whatsapp) {
+                        mapaUnificado[chave].whatsapp = v.whatsapp;
+                    }
+                    if (respVenda && !mapaUnificado[chave].responsavel) {
+                        mapaUnificado[chave].responsavel = respVenda;
+                    }
                 }
             });
 
@@ -1856,10 +2221,11 @@
             lista.slice(0, 8).forEach(c => {
                 const item = document.createElement('div');
                 item.className = 'p-2.5 hover:bg-amber-50 cursor-pointer flex items-center justify-between transition active:bg-amber-100';
+                const respMeta = LADOS_META[c.responsavel] || null;
 
                 item.onclick = (e) => {
                     e.stopPropagation();
-                    selecionarClienteSugestao(c.nome, c.whatsapp || '');
+                    selecionarClienteSugestao(c.nome, c.whatsapp || '', c.responsavel || '');
                 };
 
                 item.innerHTML = `
@@ -1868,8 +2234,11 @@
                             <i class="fas fa-user-check"></i>
                         </div>
                         <div>
-                            <span class="font-extrabold text-xs text-stone-900 block leading-tight">${c.nome}</span>
-                            <span class="text-[10px] text-stone-500 flex items-center gap-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-extrabold text-xs text-stone-900 leading-tight">${c.nome}</span>
+                                ${respMeta ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold border ${respMeta.badgeClass}">${respMeta.short}</span>` : ''}
+                            </div>
+                            <span class="text-[10px] text-stone-500 flex items-center gap-1 mt-0.5">
                                 ${c.whatsapp ? `<i class="fab fa-whatsapp text-emerald-600"></i> ${c.whatsapp}` : '<span class="text-stone-400 italic">Sem telefone cadastrado</span>'}
                             </span>
                         </div>
@@ -1886,7 +2255,7 @@
             dropdown.classList.remove('hidden');
         };
 
-        window.selecionarClienteSugestao = (nome, whatsapp) => {
+        window.selecionarClienteSugestao = (nome, whatsapp, responsavel = '') => {
             const inputNome = document.getElementById('pedido-cliente');
             const inputWhats = document.getElementById('pedido-whatsapp');
             const badgeWhats = document.getElementById('badge-preenchimento-whats');
@@ -1902,6 +2271,9 @@
                 setTimeout(() => {
                     inputWhats.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50');
                 }, 2000);
+            }
+            if (responsavel) {
+                selecionarResponsavelPedido(responsavel, true);
             }
             if (dropdown) dropdown.classList.add('hidden');
             showToast(`Cliente "${nome}" carregado com sucesso!`, "info");
@@ -1923,7 +2295,7 @@
             }
         });
 
-        async function atualizarFichaClienteFidelidade(nomeCliente, whatsapp) {
+        async function atualizarFichaClienteFidelidade(nomeCliente, whatsapp, responsavel = '') {
             if (!nomeCliente) return;
             const chaveCliente = (nomeCliente || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
             const clienteId = chaveCliente.replace(/[^A-Z0-9]/g, '_');
@@ -1936,6 +2308,8 @@
                 updated_at: new Date()
             };
             if (whatsapp) dados.whatsapp = whatsapp.trim();
+            const respNorm = normalizarResponsavel(responsavel);
+            if (respNorm) dados.responsavel = respNorm;
 
             if (!docSnap.exists()) {
                 dados.created_at = new Date();
@@ -1951,6 +2325,7 @@
             document.getElementById('pedido-whatsapp').value = '';
             const badgeWhats = document.getElementById('badge-preenchimento-whats');
             if (badgeWhats) badgeWhats.innerText = '';
+            selecionarResponsavelPedido('', false);
             const dropdown = document.getElementById('dropdown-sugestoes-clientes');
             if (dropdown) dropdown.classList.add('hidden');
 
@@ -1979,6 +2354,7 @@
             document.getElementById('pedido-edit-id').value = v.id;
             document.getElementById('pedido-cliente').value = v.cliente || '';
             document.getElementById('pedido-whatsapp').value = v.whatsapp || '';
+            selecionarResponsavelPedido(normalizarResponsavel(v.responsavel), false);
             document.getElementById('pedido-data-entrega').value = v.data_entrega || '';
             document.getElementById('qtd-cartela-30').value = v.qtd_cartela_30 || 0;
             document.getElementById('preco-cartela-30').value = (v.preco_cartela_30 !== undefined) ? v.preco_cartela_30 : (window.precosPadrao?.preco_30 || 30);
