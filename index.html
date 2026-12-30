@@ -153,6 +153,7 @@
                         <img id="user-avatar" class="w-7 h-7 rounded-full object-cover border border-emerald-400" src="" alt="Usuário">
                         <div class="text-left hidden sm:block">
                             <p id="user-name" class="text-xs font-bold leading-none text-white max-w-[100px] truncate">Produtor</p>
+                            <span id="badge-user-role" class="text-[9px] font-bold text-emerald-200 uppercase tracking-wider leading-none block mt-0.5">Carregando…</span>
                         </div>
                         <button onclick="fazerLogout()" title="Sair da conta" class="text-emerald-200/80 hover:text-white text-xs p-1">
                             <i class="fas fa-arrow-right-from-bracket"></i>
@@ -229,12 +230,21 @@
 
         <!-- 📊 2. OS 4 CARDS DO COCKPIT EM TEMPO REAL -->
         <section class="space-y-3">
-            <div class="flex items-center justify-between px-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                 <h2 class="text-sm font-extrabold text-stone-800 uppercase tracking-wider flex items-center gap-2">
                     <i class="fas fa-chart-pie text-emerald-700"></i> Painel Operacional em Tempo Real
                 </h2>
-                <span class="text-[11px] text-emerald-800 font-semibold bg-emerald-100/70 px-2 py-0.5 rounded-full" id="tag-mes-vigente">Mês Atual</span>
+                <div class="flex items-center gap-1.5">
+                    <select id="dash-filtro-mes" onchange="atualizarPeriodoDashboard()" class="bg-white border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                        <option value="0">Jan</option><option value="1">Fev</option><option value="2">Mar</option><option value="3">Abr</option>
+                        <option value="4">Mai</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Ago</option>
+                        <option value="8">Set</option><option value="9">Out</option><option value="10">Nov</option><option value="11">Dez</option>
+                    </select>
+                    <select id="dash-filtro-ano" onchange="atualizarPeriodoDashboard()" class="bg-white border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-bold text-stone-800 focus:outline-none focus:border-emerald-600"></select>
+                    <span class="hidden text-[11px] text-emerald-800 font-semibold bg-emerald-100/70 px-2 py-0.5 rounded-full" id="tag-mes-vigente">Mês Atual</span>
+                </div>
             </div>
+            <div id="dash-sync-error" class="hidden"></div>
 
             <!-- Grid 2x2 no Mobile / 4 Colunas no Desktop -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -245,7 +255,7 @@
                         <div>
                             <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 block">Produção de Leite</span>
                             <div class="flex items-baseline gap-1 mt-1">
-                                <span class="text-3xl font-black text-stone-900 font-mono" id="kpi-leite-hoje">--</span>
+                                <span class="text-2xl sm:text-3xl font-black text-stone-900 font-mono" id="kpi-leite-hoje">Carregando…</span>
                                 <span class="text-xs font-bold text-stone-500">L hoje</span>
                             </div>
                         </div>
@@ -673,6 +683,9 @@
         import {
             canAccessModule,
             fetchUserRole,
+            formatRoleLabel,
+            mountAppVersionFooter,
+            renderSyncErrorBanner,
             summarizeSupplies,
             isTrashRestorable,
             restoreFromTrash
@@ -701,8 +714,40 @@
 
         let currentUser = null;
         window.userRole = null;
+        const _hojeDash = new Date();
+        window.dashPeriodo = { ano: _hojeDash.getFullYear(), mes: _hojeDash.getMonth() };
+        let homeDespesasCache = [];
+
+        function inicializarSeletorPeriodoDashboard() {
+            const selMes = document.getElementById('dash-filtro-mes');
+            const selAno = document.getElementById('dash-filtro-ano');
+            if (selMes) selMes.value = String(window.dashPeriodo.mes);
+            if (selAno) {
+                const anoAtual = _hojeDash.getFullYear();
+                selAno.innerHTML = '';
+                for (let y = anoAtual + 1; y >= 2024; y--) {
+                    selAno.innerHTML += `<option value="${y}">${y}</option>`;
+                }
+                selAno.value = String(window.dashPeriodo.ano);
+            }
+            mountAppVersionFooter();
+        }
+        inicializarSeletorPeriodoDashboard();
+
+        window.atualizarPeriodoDashboard = () => {
+            const selMes = document.getElementById('dash-filtro-mes');
+            const selAno = document.getElementById('dash-filtro-ano');
+            if (selMes) window.dashPeriodo.mes = Number(selMes.value);
+            if (selAno) window.dashPeriodo.ano = Number(selAno.value);
+            renderizarKpiLeitePeriodo();
+            renderizarKpiDespesasPeriodo();
+            const linkFin = document.querySelector('a[href^="financeiro.html"]');
+            if (linkFin) linkFin.href = `financeiro.html?ano=${window.dashPeriodo.ano}&mes=${window.dashPeriodo.mes}`;
+        };
 
         function aplicarVisibilidadePorPapel(role) {
+            const roleEl = document.getElementById('badge-user-role');
+            if (roleEl) roleEl.textContent = formatRoleLabel(role);
             document.querySelectorAll('[data-role-module]').forEach(el => {
                 const mod = el.getAttribute('data-role-module');
                 if (canAccessModule(role, mod)) el.classList.remove('hidden');
@@ -851,58 +896,65 @@
         let homeLegacyPrice = null;
 
         // KPI 1: Produção de Leite
+        function renderizarKpiLeitePeriodo() {
+            const registros = homeLeiteCache || [];
+            const agora = new Date();
+            const hojeIso = toLocalIsoDate(agora);
+            const anoSel = window.dashPeriodo.ano;
+            const mesSel = window.dashPeriodo.mes;
+
+            const registroHoje = registros.find(r => r.dateIso === hojeIso && !r.semOrdenha);
+            const leiteHoje = registroHoje ? registroHoje.Producao_Total : 0;
+
+            const rangeMes = getMonthRangeIso(anoSel, mesSel);
+            const statsMes = calculateMilkAverages(registros, rangeMes.startIso, rangeMes.endIso, agora);
+            const missing = findMissingMilkDays(registros, anoSel, mesSel, agora);
+
+            document.getElementById('kpi-leite-hoje').textContent = formatDecimalBR(leiteHoje, 1);
+            document.getElementById('kpi-leite-mes').textContent = formatLitersBR(Math.round(statsMes.totalLitros), { maxDecimals: 0 });
+            document.getElementById('kpi-leite-media').textContent = `${formatDecimalBR(statsMes.mediaDiaLancado, 1)} L/dia`;
+
+            const elMedCal = document.getElementById('kpi-leite-media-cal');
+            if (elMedCal) {
+                elMedCal.textContent = `${formatDecimalBR(statsMes.mediaDiaCalendario, 1)} L/dia`;
+            }
+
+            const elPend = document.getElementById('kpi-leite-pendencia');
+            const elPendTxt = document.getElementById('kpi-leite-pendencia-txt');
+            if (elPend && elPendTxt) {
+                if (missing.count > 0) {
+                    elPend.classList.remove('hidden');
+                    if (missing.todayMissing) {
+                        elPendTxt.textContent = missing.count === 1
+                            ? `Leite de hoje (${formatDayMonthBR(missing.todayIso)}) não lançado`
+                            : `Leite de hoje (${formatDayMonthBR(missing.todayIso)}) não lançado (+${missing.count - 1}d)`;
+                    } else if (missing.yesterdayMissing) {
+                        elPendTxt.textContent = missing.count === 1
+                            ? `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado`
+                            : `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado (+${missing.count - 1}d)`;
+                    } else {
+                        elPendTxt.textContent = `${missing.count} ${missing.count === 1 ? 'dia sem lançamento' : 'dias sem lançamento'} no mês`;
+                    }
+                } else {
+                    elPend.classList.add('hidden');
+                }
+            }
+        }
+
         async function carregarKpiLeite() {
             try {
                 const appId = mainFirebaseConfig.projectId || "fazendawm-83f34";
                 const colRef = collection(dbMain, `artifacts/${appId}/public/data/production_records`);
-                
                 const snap = await getDocs(colRef);
                 const registros = [];
                 snap.forEach(d => {
                     registros.push(normalizeMilkEntry(d.id, d.data()));
                 });
                 homeLeiteCache = registros;
-
-                const agora = new Date();
-                const hojeIso = toLocalIsoDate(agora);
-                const hojeAno = agora.getFullYear();
-                const hojeMes = agora.getMonth();
-
-                const registroHoje = registros.find(r => r.dateIso === hojeIso && !r.semOrdenha);
-                const leiteHoje = registroHoje ? registroHoje.Producao_Total : 0;
-
-                const rangeMes = getMonthRangeIso(hojeAno, hojeMes);
-                const statsMes = calculateMilkAverages(registros, rangeMes.startIso, rangeMes.endIso, agora);
-                const missing = findMissingMilkDays(registros, hojeAno, hojeMes, agora);
-
-                document.getElementById('kpi-leite-hoje').textContent = formatDecimalBR(leiteHoje, 1);
-                document.getElementById('kpi-leite-mes').textContent = formatLitersBR(Math.round(statsMes.totalLitros), { maxDecimals: 0 });
-                document.getElementById('kpi-leite-media').textContent = `${formatDecimalBR(statsMes.mediaDiaLancado, 1)} L/dia`;
-
-                const elMedCal = document.getElementById('kpi-leite-media-cal');
-                if (elMedCal) {
-                    elMedCal.textContent = `${formatDecimalBR(statsMes.mediaDiaCalendario, 1)} L/dia`;
-                }
-
-                const elPend = document.getElementById('kpi-leite-pendencia');
-                const elPendTxt = document.getElementById('kpi-leite-pendencia-txt');
-                if (elPend && elPendTxt) {
-                    if (missing.count > 0) {
-                        elPend.classList.remove('hidden');
-                        if (missing.yesterdayMissing) {
-                            elPendTxt.textContent = missing.count === 1
-                                ? `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado`
-                                : `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado (+${missing.count - 1}d)`;
-                        } else {
-                            elPendTxt.textContent = `${missing.count} ${missing.count === 1 ? 'dia sem lançamento' : 'dias sem lançamento'} no mês`;
-                        }
-                    } else {
-                        elPend.classList.add('hidden');
-                    }
-                }
-
+                renderizarKpiLeitePeriodo();
             } catch (err) {
                 console.error("Erro KPI Leite:", err);
+                renderSyncErrorBanner('dash-sync-error', 'Falha ao sincronizar produção de leite.', 'carregarCockpitCompleto');
             }
         }
 
@@ -937,34 +989,36 @@
             }
         }
 
-        // KPI 3: Despesas do Mês Atual (mesmo parser e filtro ano+mês do módulo Despesas)
+        // KPI 3: Despesas do Período Selecionado (mesmo parser e filtro ano+mês do módulo Despesas)
+        function renderizarKpiDespesasPeriodo() {
+            const anoSel = window.dashPeriodo.ano;
+            const mesSel = window.dashPeriodo.mes;
+            const resumo = summarizeDespesasForMonth(homeDespesasCache || [], anoSel, mesSel);
+
+            document.getElementById('kpi-despesas-mes').textContent = formatCurrencyBRL(resumo.total);
+            document.getElementById('kpi-despesas-qtd').textContent = `${resumo.count} ${resumo.count === 1 ? 'lançamento' : 'lançamentos'}`;
+            document.getElementById('kpi-despesas-periodo').textContent = resumo.periodLabel;
+            document.getElementById('kpi-despesas-sync').textContent = `Hoje ${formatSyncTime(new Date())}`;
+
+            const linkVer = document.getElementById('link-ver-despesas');
+            if (linkVer) {
+                linkVer.href = `despesas.html?ano=${anoSel}&mes=${mesSel}#despesas`;
+            }
+        }
+
         async function carregarKpiDespesas() {
             try {
                 const snap = await getDocs(collection(dbMain, 'despesas'));
-                const agora = new Date();
-                const mesAtual = agora.getMonth();
-                const anoAtual = agora.getFullYear();
-
                 const despesas = [];
                 snap.forEach(docSnap => {
                     despesas.push(normalizeDespesa(docSnap.id, docSnap.data()));
                 });
-
-                const resumo = summarizeDespesasForMonth(despesas, anoAtual, mesAtual);
-
-                document.getElementById('kpi-despesas-mes').textContent = formatCurrencyBRL(resumo.total);
-                document.getElementById('kpi-despesas-qtd').textContent = `${resumo.count} ${resumo.count === 1 ? 'lançamento' : 'lançamentos'}`;
-                document.getElementById('kpi-despesas-periodo').textContent = resumo.periodLabel;
-                document.getElementById('kpi-despesas-sync').textContent = `Hoje ${formatSyncTime(new Date())}`;
-
-                const linkVer = document.getElementById('link-ver-despesas');
-                if (linkVer) {
-                    linkVer.href = `despesas.html?ano=${anoAtual}&mes=${mesAtual}#despesas`;
-                }
-
+                homeDespesasCache = despesas;
+                renderizarKpiDespesasPeriodo();
             } catch (err) {
                 console.error("Erro KPI Despesas:", err);
                 document.getElementById('kpi-despesas-sync').textContent = 'Erro ao sincronizar';
+                renderSyncErrorBanner('dash-sync-error', 'Falha ao sincronizar despesas.', 'carregarCockpitCompleto');
             }
         }
 

@@ -299,7 +299,7 @@
         import { normalizeMilkEntry } from "./milk-utils.js";
         import { enrichExpense } from "./expenses-utils.js";
         import { buildConsolidatedCustomers } from "./eggs-utils.js";
-        import { ROLES, canAccessModule, fetchUserRole } from "./core-platform.js";
+        import { ROLES, canAccessModule, fetchUserRole, mountAppVersionFooter } from "./core-platform.js";
         import {
             SEVERITY,
             getMonthKey,
@@ -353,6 +353,7 @@
             pendencias: [],
             relatorio: null
         };
+        mountAppVersionFooter();
 
         function showToast(msg, type = "info") {
             const colors = { success: "#064e3b", error: "#dc2626", info: "#0284c7" };

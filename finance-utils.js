@@ -14,7 +14,17 @@ export const MONTH_SHORT_PT = [
 ];
 
 export function formatCurrencyBRL(value) {
-    return (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return (Number(value) || 0)
+        .toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+        .replace(/\u00A0/g, ' ');
+}
+
+export function formatPercentBR(value, decimals = 1) {
+    const formatted = (Number(value) || 0).toLocaleString('pt-BR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+    });
+    return `${formatted}%`;
 }
 
 export function parseCurrencyBR(value) {
@@ -274,6 +284,8 @@ export function normalizeManualRevenue(docId, raw = {}) {
         dataObj,
         description: raw.description || raw.descricao || 'Receita',
         category: raw.category || raw.categoria || 'Outras Receitas',
+        paymentMethod: raw.paymentMethod || raw.forma_pagamento || '',
+        notes: raw.notes || raw.observacao || raw.obs || '',
         valorNum,
         origem: 'Financeiro (Avulsa)',
         origemUrl: null,
@@ -343,6 +355,30 @@ function isGadoCategory(category) {
     return upper.includes('GADO') || upper.includes('ANIMAIS') || upper.includes('ANIMAL');
 }
 
+export function isManualCattleRevenue(rev = {}) {
+    if (!rev) return false;
+    if (isGadoCategory(rev.category || rev.categoria)) return true;
+    const desc = normalizeTextUpper(rev.description || rev.descricao);
+    if (!desc) return false;
+    return /\b(GADO|BEZERRO|BEZERROS|BEZERRA|BEZERRAS|VACA|VACAS|BOI|BOIS|NOVILHA|NOVILHAS|TOURO|GARROTE|REBANHO)\b/.test(desc);
+}
+
+export function checkDuplicateCattleRevenue(receitasAvulsas = [], dateValue, category = '', description = '') {
+    if (!isManualCattleRevenue({ category, description })) {
+        return { isDuplicate: false, existing: [] };
+    }
+    const dt = parseFlexibleDate(dateValue);
+    if (!dt) return { isDuplicate: false, existing: [] };
+    const y = dt.getFullYear();
+    const m = dt.getMonth();
+    const existing = filterByYearMonth(receitasAvulsas, y, m, 'dataObj')
+        .filter(r => isManualCattleRevenue(r));
+    return {
+        isDuplicate: existing.length > 0,
+        existing
+    };
+}
+
 function isOvosCategory(category) {
     return normalizeTextUpper(category).includes('OVOS');
 }
@@ -376,7 +412,7 @@ export function consolidateFinancialMonth({
     const fatOvos = ovosMes.reduce((acc, item) => acc + (item.valorNum || 0), 0);
 
     const avulsasMes = filterByYearMonth(receitasAvulsas, y, m, 'dataObj');
-    const gadoAvulsoMes = avulsasMes.filter(r => isGadoCategory(r.category));
+    const gadoAvulsoMes = avulsasMes.filter(r => isManualCattleRevenue(r));
     const fatGadoAvulso = gadoAvulsoMes.reduce((acc, r) => acc + (r.valorNum || 0), 0);
 
     const baixasGadoMes = filterByYearMonth(baixasGado, y, m, 'dataObj');
@@ -386,7 +422,7 @@ export function consolidateFinancialMonth({
     const fatGado = fatGadoRebanho + fatGadoAvulso;
 
     const outrasAvulsasMes = avulsasMes.filter(
-        r => !isGadoCategory(r.category) && !isOvosCategory(r.category) && !isLeiteCategory(r.category)
+        r => !isManualCattleRevenue(r) && !isOvosCategory(r.category) && !isLeiteCategory(r.category)
     );
     const fatOutras = outrasAvulsasMes.reduce((acc, r) => acc + (r.valorNum || 0), 0);
 
@@ -443,15 +479,19 @@ export function consolidateFinancialMonth({
 
     let gadoConsolidado = false;
     let gadoAviso = null;
+    let gadoManualInfo = null;
 
-    if (statusOrigens.rebanho === 'error') {
+    if (gadoAvulsoMes.length > 0) {
+        gadoConsolidado = true;
+        const datasUnicas = [...new Set(gadoAvulsoMes.map(r => (r.date || '').slice(0, 5)).filter(Boolean))];
+        const dataTxt = datasUnicas.length ? ` em ${datasUnicas.join(', ')}` : '';
+        gadoManualInfo = `Venda de gado lançada manualmente: ${formatCurrencyBRL(fatGadoAvulso)}${dataTxt}`;
+    } else if (statusOrigens.rebanho === 'error') {
         gadoAviso = 'Venda de gado não consolidada (falha ao ler módulo Rebanho)';
     } else if (baixasSemValor.length > 0) {
         gadoAviso = `Venda de gado não consolidada (${baixasSemValor.length} baixa(s) sem valor estruturado no Rebanho)`;
     } else if (baixasComValor.length > 0) {
         gadoConsolidado = true;
-    } else if (fatGadoAvulso > 0) {
-        gadoAviso = 'Venda de gado não consolidada automaticamente pelo Rebanho (exibindo lançamento manual)';
     } else {
         gadoAviso = 'Venda de gado não consolidada';
     }
@@ -502,7 +542,8 @@ export function consolidateFinancialMonth({
             origem: 'Rebanho',
             origemUrl: 'registro_animais.html',
             consolidado: gadoConsolidado,
-            aviso: gadoAviso
+            aviso: gadoAviso,
+            manualInfo: gadoManualInfo
         },
         outras: {
             items: outrasAvulsasMes,

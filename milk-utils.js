@@ -12,6 +12,7 @@ import {
 
 export const DEFAULT_EFFECTIVE_DATE = '2026-11-26';
 export const DEFAULT_EFFECTIVE_PRICE = 2.50;
+export const AFTERNOON_MILKING_CUTOFF_HOUR = 19;
 
 export function toLocalIsoDate(value) {
     const dt = parseFlexibleDate(value);
@@ -203,29 +204,33 @@ export function formatDuplicateConfirmMessage(existingRecord) {
 
 /**
  * Identifica dias sem lançamento no mês informado.
- * Para o mês corrente, verifica do dia 1 até ontem (destacando ontem se ausente).
+ * Para o mês corrente, verifica do dia 1 até ontem — e também HOJE quando já passou
+ * do horário da ordenha da tarde (>= 19h por padrão).
  * Dias com produção > 0 ou marcados como `semOrdenha: true` não são considerados faltantes.
  */
-export function findMissingMilkDays(records = [], year, monthIndex, referenceDate = new Date()) {
+export function findMissingMilkDays(records = [], year, monthIndex, referenceDate = new Date(), { afterMilkingHour = AFTERNOON_MILKING_CUTOFF_HOUR } = {}) {
     const y = Number(year);
     const m = Number(monthIndex);
-    const ref = parseFlexibleDate(referenceDate) || new Date();
+    const ref = referenceDate instanceof Date
+        ? referenceDate
+        : (parseFlexibleDate(referenceDate) || new Date());
     const refYear = ref.getFullYear();
     const refMonth = ref.getMonth();
     const refDay = ref.getDate();
+    const refHour = ref.getHours();
 
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     let lastDayToCheck = daysInMonth;
 
     if (y > refYear || (y === refYear && m > refMonth)) {
-        return { missingDates: [], yesterdayIso: '', yesterdayMissing: false, count: 0 };
+        return { missingDates: [], yesterdayIso: '', yesterdayMissing: false, todayIso: '', todayMissing: false, count: 0 };
     }
     if (y === refYear && m === refMonth) {
-        lastDayToCheck = refDay - 1; // até ontem
+        lastDayToCheck = refHour >= afterMilkingHour ? refDay : (refDay - 1);
     }
 
     if (lastDayToCheck < 1) {
-        return { missingDates: [], yesterdayIso: '', yesterdayMissing: false, count: 0 };
+        return { missingDates: [], yesterdayIso: '', yesterdayMissing: false, todayIso: '', todayMissing: false, count: 0 };
     }
 
     const covered = new Set();
@@ -247,11 +252,15 @@ export function findMissingMilkDays(records = [], year, monthIndex, referenceDat
     const yesterday = new Date(refYear, refMonth, refDay - 1, 12, 0, 0);
     const yesterdayIso = toLocalIsoDate(yesterday);
     const yesterdayMissing = missingDates.includes(yesterdayIso);
+    const todayIso = toLocalIsoDate(new Date(refYear, refMonth, refDay, 12, 0, 0));
+    const todayMissing = missingDates.includes(todayIso);
 
     return {
         missingDates,
         yesterdayIso,
         yesterdayMissing,
+        todayIso,
+        todayMissing,
         count: missingDates.length
     };
 }

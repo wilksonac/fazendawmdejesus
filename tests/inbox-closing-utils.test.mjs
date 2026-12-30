@@ -111,8 +111,8 @@ test('Critério 1 e 2: Caixa do dia a dia mostra só pendências acionáveis do 
     assert.equal(inbox.actionableItems[1].severidade, SEVERITY.CRITICA);
     assert.equal(inbox.actionableItems[2].severidade, SEVERITY.ATENCAO);
 
-    // Saneamento agrupado em 5 grupos (em vez de 44 cards individuais!)
-    assert.equal(inbox.counts.saneamentoGroups, 5);
+    // Saneamento agrupado em 7 grupos (incluindo baixas sem data e vendas sem valor estruturado, espelhando o Saneamento do Rebanho)
+    assert.equal(inbox.counts.saneamentoGroups, 7);
     const grpND = inbox.sanitationGroups.find(g => g.id === 'SAN_DATA_ND');
     assert.equal(grpND.count, 34); // DESC_1 (data_desconhecida) ficou fora!
     assert.ok(!grpND.items.some(i => i.id === 'DESC_1'));

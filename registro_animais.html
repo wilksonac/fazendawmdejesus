@@ -1288,15 +1288,19 @@
         import { getFirestore, collection, doc, writeBatch, getDocs, setDoc, addDoc, query, where, getDoc, deleteDoc, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { formatCurrencyBRL, formatDateBR } from "./finance-utils.js";
-        import { canAccessModule, fetchUserRole, renderRoleBlockedOverlay } from "./core-platform.js";
+        import { canAccessModule, fetchUserRole, renderRoleBlockedOverlay, mountAppVersionFooter } from "./core-platform.js";
         import {
             calculateCattleSaleValue,
             suggestCalfId,
             shouldMotherEnterLactation,
             validateStatusTransition,
             evaluateLactationAlerts,
-            buildHerdSanitationList
+            buildHerdSanitationList,
+            buildUnifiedHerdSanitation,
+            normalizeAnimalSex,
+            formatAnimalSexLabel
         } from "./herd-utils.js";
+        import { buildArchiveEntry, getDefaultCutoffIso } from "./inbox-closing-utils.js";
 
         // Credenciais do Banco Dedicado 'registro-animais'
         const firebaseConfig = {
@@ -1331,8 +1335,11 @@
 
         window.todosAnimais = [];
         window.cronogramaGlobal = [];
+        window.archivedSanMap = {};
+        window.saneamentoUnificado = null;
         let chartStatus = null;
         let chartNasc = null;
+        mountAppVersionFooter();
 
         window.fazerLoginGoogleRebanho = async () => {
             try {
@@ -1502,8 +1509,24 @@
                 // Rebanho Oficial Efetivo (Exclui substituições pendentes para NUNCA somar +1 animal repetido)
                 const rebanhoEfetivo = window.todosAnimais.filter(a => a.classificacao !== 'SUBSTITUICAO');
 
-                // Saneamento Assistido (badge e lista sempre atualizados)
-                window.pendenciasSaneamento = buildHerdSanitationList(window.todosAnimais, window.animaisBaixados, new Date());
+                // Saneamento Assistido (fonte única de verdade sincronizada com inbox_archived da Caixa)
+                const mainAppId = mainFirebaseConfig.projectId || 'fazendawm-83f34';
+                window.archivedSanMap = {};
+                try {
+                    const snapArch = await getDocs(collection(dbMain, `artifacts/${mainAppId}/public/data/inbox_archived`));
+                    snapArch.forEach(d => { window.archivedSanMap[d.id] = d.data(); });
+                } catch (errArch) {
+                    console.warn("Não foi possível ler inbox_archived:", errArch);
+                }
+                const agoraSan = new Date();
+                window.saneamentoUnificado = buildUnifiedHerdSanitation({
+                    ativos: window.todosAnimais,
+                    baixados: window.animaisBaixados,
+                    archivedMap: window.archivedSanMap,
+                    cutoffDateIso: getDefaultCutoffIso(agoraSan.getFullYear(), agoraSan.getMonth()),
+                    referenceDate: agoraSan
+                });
+                window.pendenciasSaneamento = window.saneamentoUnificado.activeIssuesFlat;
                 const badgeSan = document.getElementById('badge-saneamento');
                 if (badgeSan) {
                     if (window.pendenciasSaneamento.length > 0) {
@@ -1792,9 +1815,17 @@
                     idBadge = '<span class="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-black border border-amber-200 ml-1">PROVISÓRIO</span>';
                 }
 
-                let sexBadge = a.tipo === 'MACHO' 
-                    ? '<span class="text-xs text-sky-700 font-bold bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100"><i class="fas fa-mars"></i> Macho</span>' 
-                    : '<span class="text-xs text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100"><i class="fas fa-venus"></i> Fêmea</span>';
+                const normSex = normalizeAnimalSex(a.tipo);
+                let sexBadge = normSex === 'MACHO'
+                    ? '<span class="text-xs text-sky-700 font-bold bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100"><i class="fas fa-mars"></i> Macho</span>'
+                    : (normSex === 'FEMEA'
+                        ? '<span class="text-xs text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100"><i class="fas fa-venus"></i> Fêmea</span>'
+                        : '<span class="text-xs text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200"><i class="fas fa-circle-question"></i> A confirmar</span>');
+                const sexTableIcon = normSex === 'MACHO'
+                    ? '<i class="fas fa-mars text-sky-600 text-base" title="Macho"></i>'
+                    : (normSex === 'FEMEA'
+                        ? '<i class="fas fa-venus text-rose-500 text-base" title="Fêmea"></i>'
+                        : '<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">A confirmar</span>');
 
                 let dataRef = formatarDataBr(a.data_evento || a.nascimento);
                 let idadeStr = calcularIdade(a.nascimento);
@@ -1805,7 +1836,7 @@
                         <td class="px-5 py-3 font-bold text-stone-900 whitespace-nowrap">
                             ${a.id} ${idBadge}
                         </td>
-                        <td class="px-5 py-3 text-center">${a.tipo === 'MACHO' ? '<i class="fas fa-mars text-sky-600 text-base"></i>' : '<i class="fas fa-venus text-rose-500 text-base"></i>'}</td>
+                        <td class="px-5 py-3 text-center">${sexTableIcon}</td>
                         <td class="px-5 py-3"><span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeClass}">${badgeText}</span></td>
                         <td class="px-5 py-3 text-stone-500 font-mono">${dataRef}</td>
                         <td class="px-5 py-3 text-center">
@@ -1826,7 +1857,7 @@
                 card.innerHTML = `
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <div class="w-9 h-9 rounded-xl ${isSubstituicao ? 'bg-sky-200 text-sky-900' : (a.tipo === 'MACHO' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-700')} flex items-center justify-center text-base shadow-inner">
+                            <div class="w-9 h-9 rounded-xl ${isSubstituicao ? 'bg-sky-200 text-sky-900' : (normSex === 'MACHO' ? 'bg-sky-100 text-sky-800' : (normSex === 'FEMEA' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'))} flex items-center justify-center text-base shadow-inner">
                                 <i class="fas fa-cow"></i>
                             </div>
                             <div>
@@ -2219,37 +2250,130 @@
             }
         };
 
-        // --- SANEAMENTO ASSISTIDO ---
+        // --- SANEAMENTO ASSISTIDO (SINCRONIZADO COM CAIXA DE PENDÊNCIAS) ---
+        window.arquivarGrupoSaneamento = async (groupId, titulo) => {
+            const motivo = prompt(`Arquivar "${titulo}"?\n\nInforme a justificativa (ex.: histórico anterior a 2026). Isso ocultará o grupo tanto aqui quanto na Caixa de Pendências sem apagar nenhum animal:`);
+            if (!motivo || !motivo.trim()) return;
+            try {
+                const mainAppId = mainFirebaseConfig.projectId || 'fazendawm-83f34';
+                const entry = buildArchiveEntry({
+                    key: groupId,
+                    titulo,
+                    modulo: 'Rebanho',
+                    isGroup: true,
+                    motivo: motivo.trim(),
+                    user: authMain.currentUser || auth.currentUser
+                });
+                await setDoc(doc(dbMain, `artifacts/${mainAppId}/public/data/inbox_archived`, groupId), entry, { merge: true });
+                showToast('Grupo arquivado no Rebanho e na Caixa de Pendências!', 'success');
+                carregarDados();
+            } catch (e) {
+                showToast('Erro ao arquivar: ' + e.message, 'error');
+            }
+        };
+
+        window.restaurarGrupoSaneamento = async (groupId) => {
+            try {
+                const mainAppId = mainFirebaseConfig.projectId || 'fazendawm-83f34';
+                await setDoc(doc(dbMain, `artifacts/${mainAppId}/public/data/inbox_archived`, groupId), {
+                    ativo: false,
+                    restaurado_em: new Date().toISOString()
+                }, { merge: true });
+                showToast('Grupo restaurado no Rebanho e na Caixa de Pendências!', 'success');
+                carregarDados();
+            } catch (e) {
+                showToast('Erro ao restaurar: ' + e.message, 'error');
+            }
+        };
+
         window.renderizarSaneamento = () => {
             const listaEl = document.getElementById('lista-saneamento');
             const msgLimpo = document.getElementById('msg-saneamento-limpo');
             const filtro = document.getElementById('filtro-saneamento')?.value || 'ALL';
             if (!listaEl) return;
 
-            const issues = (window.pendenciasSaneamento || []).filter(i => filtro === 'ALL' || i.type === filtro);
+            const unif = window.saneamentoUnificado || { recentActionableSex: [], activeGroups: [], archivedGroups: [] };
+            const groupsFiltered = unif.activeGroups.filter(g => filtro === 'ALL' || g.issueType === filtro);
+            const recentFiltered = (unif.recentActionableSex || []).filter(i => filtro === 'ALL' || i.type === filtro);
             listaEl.innerHTML = '';
 
-            if (issues.length === 0) {
+            if (groupsFiltered.length === 0 && recentFiltered.length === 0) {
                 msgLimpo.classList.remove('hidden');
-                return;
+            } else {
+                msgLimpo.classList.add('hidden');
             }
-            msgLimpo.classList.add('hidden');
 
-            issues.forEach((item, idx) => {
+            // 1. Pendências recentes individuais (ex.: nascimento recente sem sexo)
+            recentFiltered.forEach(item => {
                 listaEl.innerHTML += `
-                    <div class="agro-card p-3.5 border border-stone-200 flex items-center justify-between gap-3">
+                    <div class="agro-card p-3.5 border border-amber-300 bg-amber-50/40 flex items-center justify-between gap-3">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-mono font-black text-xs text-stone-900">${item.id}</span>
-                                <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">${item.label}</span>
+                                <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-200 text-amber-950">${item.label} (Recente)</span>
                             </div>
-                            <p class="text-[11px] text-stone-500 mt-0.5 truncate">${item.detail}</p>
+                            <p class="text-[11px] text-stone-600 mt-0.5 truncate">${item.detail}</p>
                         </div>
                         <button onclick="abrirModalSaneamento('${item.id}', '${item.type}')" class="px-3 py-1.5 hero-gradient text-white rounded-xl text-xs font-bold shrink-0">
                             Corrigir
                         </button>
                     </div>`;
             });
+
+            // 2. Grupos ativos (idênticos à Caixa de Pendências)
+            groupsFiltered.forEach(g => {
+                const safeTitle = g.titulo.replace(/'/g, "\\'");
+                const rowsHtml = g.items.map(it => `
+                    <div class="flex items-center justify-between gap-2 py-1.5 border-b border-stone-100 last:border-0">
+                        <div class="min-w-0">
+                            <span class="font-mono font-bold text-xs text-stone-900">${it.id}</span>
+                            <span class="text-[11px] text-stone-500 ml-1.5">${it.detalhe}</span>
+                        </div>
+                        <button onclick="abrirModalSaneamento('${it.id}', '${it.issue.type}')" class="px-2.5 py-1 hero-gradient text-white rounded-lg text-[11px] font-bold shrink-0">
+                            Corrigir
+                        </button>
+                    </div>
+                `).join('');
+
+                listaEl.innerHTML += `
+                    <div class="agro-card p-3.5 border border-stone-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div>
+                                <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Grupo • ${g.count}</span>
+                                <h4 class="text-xs font-extrabold text-stone-900 mt-1">${g.titulo}</h4>
+                            </div>
+                            <button onclick="arquivarGrupoSaneamento('${g.id}', '${safeTitle}')" class="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-[11px] font-bold">
+                                <i class="fas fa-box-archive mr-1"></i> Arquivar grupo
+                            </button>
+                        </div>
+                        <details class="text-xs">
+                            <summary class="cursor-pointer font-bold text-emerald-800 hover:underline">Ver ${g.count} item(ns) para edição rápida</summary>
+                            <div class="mt-2 pl-2 border-l-2 border-emerald-200 max-h-64 overflow-y-auto">${rowsHtml}</div>
+                        </details>
+                    </div>`;
+            });
+
+            // 3. Grupos arquivados (mesma fonte `inbox_archived`, restauráveis)
+            if (unif.archivedGroups && unif.archivedGroups.length > 0) {
+                const archHtml = unif.archivedGroups.map(g => {
+                    const e = g.archiveEntry || {};
+                    return `
+                        <div class="flex items-center justify-between gap-2 py-2 border-b border-stone-100 last:border-0">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-stone-700">${g.titulo}</p>
+                                <p class="text-[10px] text-stone-500">Motivo: "${e.motivo || '-'}" • Por: ${e.arquivado_por || 'Sócio'}</p>
+                            </div>
+                            <button onclick="restaurarGrupoSaneamento('${g.id}')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg text-[11px] font-bold shrink-0">
+                                Restaurar
+                            </button>
+                        </div>`;
+                }).join('');
+                listaEl.innerHTML += `
+                    <details class="agro-card p-3.5 border border-stone-200 bg-stone-50/70 text-xs">
+                        <summary class="cursor-pointer font-extrabold text-stone-600"><i class="fas fa-box-archive mr-1"></i> Arquivados (${unif.archivedGroups.length} grupo(s) — sincronizado com a Caixa)</summary>
+                        <div class="mt-2">${archHtml}</div>
+                    </details>`;
+            }
         };
 
         window.abrirModalSaneamento = (id, type) => {
@@ -2268,7 +2392,8 @@
 
             if (type === 'SEXO_PENDENTE') {
                 document.getElementById('san-box-sexo').classList.remove('hidden');
-                document.getElementById('san-sexo').value = a.tipo === 'MACHO' ? 'MACHO' : 'FEMEA';
+                const sx = normalizeAnimalSex(a.tipo);
+                document.getElementById('san-sexo').value = sx === 'MACHO' ? 'MACHO' : (sx === 'FEMEA' ? 'FEMEA' : 'A CONFIRMAR');
             } else if (type === 'DATA_ND' || type === 'STAGE_OVER_450' || type === 'STATUS_INCOERENTE') {
                 document.getElementById('san-box-evento').classList.remove('hidden');
                 document.getElementById('san-status').value = a.status_produtivo || 'LACTAÇÃO';
@@ -2521,7 +2646,7 @@
                         <td class="px-5 py-3 font-bold text-stone-900 whitespace-nowrap">
                             ${a.id} ${a.brinco_anterior ? `<span class="text-[9px] bg-stone-100 text-stone-600 px-1 py-0.5 rounded font-mono">(ant: ${a.brinco_anterior})</span>` : ''}
                         </td>
-                        <td class="px-5 py-3 text-center">${a.tipo === 'MACHO' ? '<i class="fas fa-mars text-sky-600 text-base"></i>' : '<i class="fas fa-venus text-rose-500 text-base"></i>'}</td>
+                        <td class="px-5 py-3 text-center">${normalizeAnimalSex(a.tipo) === 'MACHO' ? '<i class="fas fa-mars text-sky-600 text-base"></i>' : (normalizeAnimalSex(a.tipo) === 'FEMEA' ? '<i class="fas fa-venus text-rose-500 text-base"></i>' : '<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">A confirmar</span>')}</td>
                         <td class="px-5 py-3"><span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeClass} inline-flex items-center gap-1"><i class="fas ${badgeIcon}"></i> ${badgeText}</span></td>
                         <td class="px-5 py-3 font-mono text-stone-500 font-bold">${dataRef}</td>
                         <td class="px-5 py-3 text-stone-600 font-sans max-w-[220px] truncate" title="${obsExibir}">${obsExibir}</td>
@@ -2614,7 +2739,7 @@
 
             if (docSnap.exists()) {
                 const d = docSnap.data();
-                document.getElementById('dossie-resumo').innerHTML = `${d.tipo} • Mãe: ${d.id_mae || 'N/D'} • ${calcularIdade(d.nascimento)}`;
+                document.getElementById('dossie-resumo').innerHTML = `${formatAnimalSexLabel(d.tipo)} • Mãe: ${d.id_mae || 'N/D'} • ${calcularIdade(d.nascimento)}`;
 
                 if (d.foto_url) {
                     document.getElementById('dossie-foto-url').value = d.foto_url;

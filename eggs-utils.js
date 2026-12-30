@@ -341,3 +341,101 @@ export function summarizeEggProductionMonth(records = [], year, monthIndex) {
         mediaDia: Number(mediaDia.toFixed(1))
     };
 }
+
+function levenshteinDistance(a = '', b = '') {
+    const m = a.length;
+    const n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+    }
+    return dp[m][n];
+}
+
+/**
+ * Sugere pares de clientes possivelmente duplicados:
+ * 1) Telefone normalizado igual (alta confiança)
+ * 2) Nome muito parecido (Levenshtein <= 2 ou prefixo/primeiro nome idêntico)
+ * Sempre para confirmação explícita do usuário — nunca mescla automaticamente.
+ */
+export function findSuggestedDuplicateCustomerPairs(customers = []) {
+    const list = (customers || []).filter(c => c && (c.nome || c.cliente));
+    const pairs = [];
+    const seenPairs = new Set();
+
+    for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+            const a = list[i];
+            const b = list[j];
+            const keyA = a.uniqueKey || a.id || `idx_${i}`;
+            const keyB = b.uniqueKey || b.id || `idx_${j}`;
+            if (keyA === keyB) continue;
+
+            const pairId = [keyA, keyB].sort().join('||');
+            if (seenPairs.has(pairId)) continue;
+
+            const phoneA = normalizePhoneDigits(a.whatsapp || a.phoneDigits);
+            const phoneB = normalizePhoneDigits(b.whatsapp || b.phoneDigits);
+            const nameA = normalizeNameKey(a.nome || a.cliente);
+            const nameB = normalizeNameKey(b.nome || b.cliente);
+            if (!nameA || !nameB) continue;
+
+            let reason = null;
+            let confidence = null;
+            let reasonLabel = '';
+
+            if (phoneA.length >= 10 && phoneB.length >= 10 && phoneA === phoneB) {
+                reason = 'TELEFONE_IGUAL';
+                confidence = 'alta';
+                reasonLabel = 'Mesmo telefone normalizado';
+            } else {
+                const tokensA = nameA.split(' ').filter(Boolean);
+                const tokensB = nameB.split(' ').filter(Boolean);
+                const firstA = tokensA[0] || '';
+                const firstB = tokensB[0] || '';
+
+                const exactFullOrPrefix =
+                    nameA === nameB ||
+                    (firstA.length >= 4 && firstA === firstB && (tokensA.length === 1 || tokensB.length === 1));
+
+                const distFull = (nameA.length >= 5 && nameB.length >= 5 && Math.abs(nameA.length - nameB.length) <= 2)
+                    ? levenshteinDistance(nameA, nameB)
+                    : 99;
+                const distFirst = (firstA.length >= 5 && firstB.length >= 5 && Math.abs(firstA.length - firstB.length) <= 2 && tokensA.length === 1 && tokensB.length === 1)
+                    ? levenshteinDistance(firstA, firstB)
+                    : 99;
+
+                // Ignorar quando ambos têm telefones diferentes explícitos
+                const phonesConflict = phoneA.length >= 10 && phoneB.length >= 10 && phoneA !== phoneB;
+
+                if (!phonesConflict && (exactFullOrPrefix || distFull <= 2 || distFirst <= 2)) {
+                    reason = 'NOME_PARECIDO';
+                    confidence = 'media';
+                    reasonLabel = exactFullOrPrefix ? 'Nome muito parecido (variação/complemento)' : 'Nome muito parecido (possível erro de digitação)';
+                }
+            }
+
+            if (reason) {
+                seenPairs.add(pairId);
+                pairs.push({
+                    id: `dup_${pairId}`,
+                    primary: (a.totalPedidos || 0) >= (b.totalPedidos || 0) ? a : b,
+                    duplicate: (a.totalPedidos || 0) >= (b.totalPedidos || 0) ? b : a,
+                    reason,
+                    confidence,
+                    reasonLabel,
+                    titulo: `${a.nome || a.cliente} × ${b.nome || b.cliente}`
+                });
+            }
+        }
+    }
+
+    return pairs.sort((x, y) => (x.confidence === 'alta' ? -1 : 1) - (y.confidence === 'alta' ? -1 : 1));
+}

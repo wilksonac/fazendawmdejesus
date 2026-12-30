@@ -20,6 +20,27 @@ function normalizeUpper(str) {
         : '';
 }
 
+/**
+ * Fonte única de verdade para o sexo do animal.
+ * Nunca presume Fêmea quando vazio: retorna 'MACHO', 'FEMEA' ou 'A CONFIRMAR'.
+ */
+export function normalizeAnimalSex(rawTipo) {
+    const u = normalizeUpper(rawTipo);
+    if (!u || u === 'A CONFIRMAR' || u === 'N/D' || u === 'INDEFINIDO' || u === 'DESCONHECIDO' || u === '-') {
+        return 'A CONFIRMAR';
+    }
+    if (u === 'MACHO' || u === 'M' || u.startsWith('MACH')) return 'MACHO';
+    if (u === 'FEMEA' || u === 'F' || u.startsWith('FEM')) return 'FEMEA';
+    return 'A CONFIRMAR';
+}
+
+export function formatAnimalSexLabel(rawTipo) {
+    const norm = normalizeAnimalSex(rawTipo);
+    if (norm === 'MACHO') return 'Macho';
+    if (norm === 'FEMEA') return 'Fêmea';
+    return 'A confirmar';
+}
+
 function toMidday(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
 }
@@ -188,16 +209,16 @@ export function buildHerdSanitationList(ativos = [], baixados = [], referenceDat
     ativos.forEach(a => {
         if (a.classificacao === 'SUBSTITUICAO') return;
         const st = normalizeUpper(a.status_produtivo);
-        const sexo = normalizeUpper(a.tipo);
+        const sexo = normalizeAnimalSex(a.tipo);
 
-        if (!sexo || sexo === 'A CONFIRMAR' || sexo === 'N/D' || sexo === 'INDEFINIDO') {
+        if (sexo === 'A CONFIRMAR') {
             issues.push({
                 id: a.id,
                 animal: a,
                 scope: 'ATIVO',
                 type: 'SEXO_PENDENTE',
                 label: 'Sexo não classificado / a confirmar',
-                detail: `Atual: ${a.tipo || 'vazio'}`
+                detail: `Atual: ${a.tipo ? a.tipo : 'vazio (a confirmar)'}`
             });
         }
 
@@ -270,4 +291,147 @@ export function buildHerdSanitationList(ativos = [], baixados = [], referenceDat
     });
 
     return issues;
+}
+
+function toIsoYmd(value) {
+    const dt = parseFlexibleDate(value);
+    if (!dt) return '';
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function defaultArchiveCheck(entry, refDate) {
+    if (!entry || entry.ativo === false) return false;
+    if (entry.adiar_ate) {
+        const refIso = toIsoYmd(refDate);
+        return Boolean(refIso && refIso < entry.adiar_ate);
+    }
+    return true;
+}
+
+/**
+ * Fonte única de verdade para Saneamento do Rebanho (usada tanto na aba Saneamento
+ * de registro_animais.html quanto na Caixa de Pendências em pendencias.html).
+ * Respeita o mesmo `archivedMap` (`inbox_archived`), garantindo contagens idênticas.
+ */
+export function buildUnifiedHerdSanitation({
+    ativos = [],
+    baixados = [],
+    archivedMap = {},
+    cutoffDateIso = null,
+    referenceDate = new Date()
+} = {}) {
+    const refDt = parseFlexibleDate(referenceDate) || new Date();
+    const isArchived = (key) => defaultArchiveCheck(archivedMap?.[key], refDt);
+    const allIssues = buildHerdSanitationList(ativos, baixados, refDt);
+
+    const recentActionableSex = [];
+    const buckets = {
+        SAN_DATA_ND: {
+            id: 'SAN_DATA_ND',
+            tipo: 'SAN_DATA_ND',
+            issueType: 'DATA_ND',
+            modulo: 'Rebanho',
+            items: []
+        },
+        SAN_OVER_450: {
+            id: 'SAN_OVER_450',
+            tipo: 'SAN_OVER_450',
+            issueType: 'STAGE_OVER_450',
+            modulo: 'Rebanho',
+            items: []
+        },
+        SAN_SEXO_ANTIGO: {
+            id: 'SAN_SEXO_ANTIGO',
+            tipo: 'SAN_SEXO_ANTIGO',
+            issueType: 'SEXO_PENDENTE',
+            modulo: 'Rebanho',
+            items: []
+        },
+        SAN_BAIXA_SEM_DATA: {
+            id: 'SAN_BAIXA_SEM_DATA',
+            tipo: 'SAN_BAIXA_SEM_DATA',
+            issueType: 'BAIXA_SEM_DATA',
+            modulo: 'Rebanho',
+            items: []
+        },
+        SAN_VENDA_SEM_VALOR: {
+            id: 'SAN_VENDA_SEM_VALOR',
+            tipo: 'SAN_VENDA_SEM_VALOR',
+            issueType: 'VENDA_SEM_VALOR',
+            modulo: 'Rebanho',
+            items: []
+        }
+    };
+
+    allIssues.forEach(issue => {
+        const itemKey = `rebanho_${issue.type.toLowerCase()}_${issue.id}`;
+        if (isArchived(itemKey)) return;
+
+        if (issue.type === 'SEXO_PENDENTE') {
+            const nascIso = toIsoYmd(issue.animal?.nascimento);
+            if (cutoffDateIso && nascIso && nascIso >= cutoffDateIso) {
+                const actionKey = `rebanho_sexo_${issue.id}`;
+                if (!isArchived(actionKey)) {
+                    recentActionableSex.push({ ...issue, archiveKey: actionKey, nascIso });
+                }
+                return;
+            }
+            buckets.SAN_SEXO_ANTIGO.items.push({
+                id: issue.id,
+                archiveKey: itemKey,
+                titulo: `Animal ${issue.id}`,
+                detalhe: issue.detail,
+                issue
+            });
+            return;
+        }
+
+        if (issue.type === 'DATA_ND') {
+            buckets.SAN_DATA_ND.items.push({ id: issue.id, archiveKey: itemKey, titulo: `Animal ${issue.id}`, detalhe: issue.label, issue });
+        } else if (issue.type === 'STAGE_OVER_450') {
+            buckets.SAN_OVER_450.items.push({ id: issue.id, archiveKey: itemKey, titulo: `Animal ${issue.id}`, detalhe: issue.label, issue });
+        } else if (issue.type === 'BAIXA_SEM_DATA') {
+            buckets.SAN_BAIXA_SEM_DATA.items.push({ id: issue.id, archiveKey: itemKey, titulo: `Animal ${issue.id}`, detalhe: issue.detail, issue });
+        } else if (issue.type === 'VENDA_SEM_VALOR') {
+            buckets.SAN_VENDA_SEM_VALOR.items.push({ id: issue.id, archiveKey: itemKey, titulo: `Animal ${issue.id}`, detalhe: issue.detail, issue });
+        }
+    });
+
+    const titles = {
+        SAN_DATA_ND: (n) => `${n} ${n === 1 ? 'vaca sem data de referência' : 'vacas sem data de referência'} (N/D)`,
+        SAN_OVER_450: (n) => `${n} ${n === 1 ? 'lactação/seca acima de 450 dias' : 'lactações/secas acima de 450 dias'}`,
+        SAN_SEXO_ANTIGO: (n) => `${n} ${n === 1 ? 'animal sem sexo classificado' : 'animais sem sexo classificado'}`,
+        SAN_BAIXA_SEM_DATA: (n) => `${n} ${n === 1 ? 'baixa sem data registrada' : 'baixas sem data registrada'}`,
+        SAN_VENDA_SEM_VALOR: (n) => `${n} ${n === 1 ? 'venda antiga sem valor estruturado' : 'vendas antigas sem valor estruturado'}`
+    };
+
+    const activeGroups = Object.values(buckets)
+        .filter(g => g.items.length > 0 && !isArchived(g.id))
+        .map(g => ({
+            ...g,
+            count: g.items.length,
+            titulo: titles[g.id](g.items.length)
+        }));
+
+    const archivedGroups = Object.values(buckets)
+        .filter(g => g.items.length > 0 && isArchived(g.id))
+        .map(g => ({
+            ...g,
+            count: g.items.length,
+            titulo: titles[g.id](g.items.length),
+            archiveEntry: archivedMap[g.id]
+        }));
+
+    const activeIssuesFlat = [
+        ...recentActionableSex,
+        ...activeGroups.flatMap(g => g.items.map(i => i.issue))
+    ];
+
+    return {
+        recentActionableSex,
+        activeGroups,
+        archivedGroups,
+        activeIssuesFlat,
+        totalActiveCount: activeIssuesFlat.length
+    };
 }

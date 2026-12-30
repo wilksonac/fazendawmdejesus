@@ -201,6 +201,14 @@
                 </div>
             </div>
 
+            <!-- Legenda explícita de critérios Crítico / Alerta / OK -->
+            <div class="agro-card px-3 py-2 bg-stone-50 border border-stone-200 text-[11px] text-stone-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="font-extrabold text-stone-700"><i class="fas fa-circle-info text-emerald-700 mr-1"></i>Critérios:</span>
+                <span><strong class="text-rose-700">Crítico</strong> = quantidade ≤ mínimo do item (ou vencido)</span>
+                <span>• <strong class="text-amber-700">Alerta</strong> = próximo do mínimo (até +50%) ou vencendo em 30 dias</span>
+                <span>• <strong class="text-emerald-700">OK</strong> = acima do nível de alerta</span>
+            </div>
+
             <!-- Busca Rápida -->
             <div class="relative">
                 <i class="fas fa-search absolute left-3 top-3 text-stone-400 text-xs"></i>
@@ -513,8 +521,10 @@
             evaluateSupplyItem,
             summarizeSupplies,
             moveToTrash,
-            buildAuditStamp
+            buildAuditStamp,
+            mountAppVersionFooter
         } from "./core-platform.js";
+        mountAppVersionFooter();
 
         // Usar a mesma configuração global unificada do portal Fazenda WM
         const firebaseConfig = window.globalFirebaseConfig || {

@@ -10,8 +10,8 @@ import {
     MONTH_NAMES_PT
 } from './finance-utils.js';
 import { findMissingMilkDays, formatDayMonthBR } from './milk-utils.js';
-import { buildHerdSanitationList } from './herd-utils.js';
-import { buildOpenReceivablesList, normalizeNameKey } from './eggs-utils.js';
+import { buildUnifiedHerdSanitation } from './herd-utils.js';
+import { buildOpenReceivablesList, findSuggestedDuplicateCustomerPairs } from './eggs-utils.js';
 import { filterValidBankPending } from './expenses-utils.js';
 
 export const AGING_THRESHOLD_DAYS = 7;
@@ -147,30 +147,15 @@ export function isArchiveEffective(entry, referenceDate = new Date()) {
 }
 
 /**
- * Detecta possíveis clientes duplicados (ex.: Priscila/PRISCILA, Claudia/Claudia boleira)
+ * Detecta possíveis clientes duplicados (telefone igual ou nome muito parecido)
  * para exibição como 1 grupo no Saneamento.
  */
 export function detectPotentialDuplicateCustomers(clientes = []) {
-    const byFirstToken = new Map();
-    clientes.forEach(c => {
-        const norm = normalizeNameKey(c.nome || c.cliente);
-        const first = norm.split(' ')[0];
-        if (!first || first.length < 4) return;
-        if (!byFirstToken.has(first)) byFirstToken.set(first, []);
-        byFirstToken.get(first).push(c);
-    });
-
-    const suspects = [];
-    byFirstToken.forEach((group, token) => {
-        if (group.length > 1) {
-            suspects.push({
-                id: `dup_${token}`,
-                titulo: group.map(g => g.nome).join(' / '),
-                detalhe: `${group.length} cadastros com nome parecido`
-            });
-        }
-    });
-    return suspects;
+    return findSuggestedDuplicateCustomerPairs(clientes).map(pair => ({
+        id: pair.id,
+        titulo: pair.titulo,
+        detalhe: pair.reasonLabel
+    }));
 }
 
 /**
@@ -194,7 +179,9 @@ export function buildUnifiedInbox({
     month = new Date().getMonth(),
     referenceDate = new Date()
 }) {
-    const refDt = parseFlexibleDate(referenceDate) || new Date();
+    const refDt = referenceDate instanceof Date
+        ? referenceDate
+        : (parseFlexibleDate(referenceDate) || new Date());
     const targetMonthKey = getMonthKey(year, month);
     const cutoffIso = cutoffDateIso || getDefaultCutoffIso(year, month);
 
@@ -232,6 +219,28 @@ export function buildUnifiedInbox({
             donoSugerido: 'Campo / Rebanho',
             acaoUrl: 'registro_animais.html',
             acaoLabel: 'Classificar Sexo',
+            items: [],
+            totalValor: null
+        },
+        SAN_BAIXA_SEM_DATA: {
+            id: 'SAN_BAIXA_SEM_DATA',
+            tipo: 'SAN_BAIXA_SEM_DATA',
+            modulo: 'Rebanho',
+            severidade: SEVERITY.SANEAMENTO,
+            donoSugerido: 'Campo / Rebanho',
+            acaoUrl: 'registro_animais.html',
+            acaoLabel: 'Revisar Baixas no Rebanho',
+            items: [],
+            totalValor: null
+        },
+        SAN_VENDA_SEM_VALOR: {
+            id: 'SAN_VENDA_SEM_VALOR',
+            tipo: 'SAN_VENDA_SEM_VALOR',
+            modulo: 'Rebanho',
+            severidade: SEVERITY.SANEAMENTO,
+            donoSugerido: 'Campo / Rebanho',
+            acaoUrl: 'registro_animais.html',
+            acaoLabel: 'Revisar Vendas no Rebanho',
             items: [],
             totalValor: null
         },
@@ -339,39 +348,45 @@ export function buildUnifiedInbox({
         }
     });
 
-    // 3. Rebanho: APENAS animais ATIVOS (animais baixados/vendidos não geram pendência na caixa diária)
+    // 3. Rebanho: fonte única de verdade compartilhada com a aba Saneamento de registro_animais.html
     //    - Sexo "A CONFIRMAR" de nascimento recente (>= corte) -> ATENÇÃO individual
-    //    - Data N/D, > 450 dias, sexo antigo -> SANEAMENTO AGRUPADO (nunca polui a caixa diária!)
-    const activeSanIssues = buildHerdSanitationList(animaisAtivos, [], refDt);
-    activeSanIssues.forEach(issue => {
-        const nascIso = toIsoDate(issue.animal?.nascimento);
-        if (issue.type === 'SEXO_PENDENTE' && nascIso && nascIso >= cutoffIso) {
-            const id = `rebanho_sexo_${issue.id}`;
-            if (isArchived(id)) return;
-            rawActionable.push({
-                id,
-                tipo: 'REBANHO_SEXO_PENDENTE',
-                modulo: 'Rebanho',
-                severidade: SEVERITY.ATENCAO,
-                titulo: `Bezerro ${issue.id}: sexo a confirmar`,
-                detalhe: `Nascido em ${formatDateBR(nascIso)} • Definir Fêmea ou Macho.`,
-                desdeQuando: formatDateBR(nascIso),
-                dateIso: nascIso,
-                monthKey: nascIso.slice(0, 7),
-                idadeDias: diffDaysFromRef(nascIso, refDt),
-                valor: null,
-                donoSugerido: 'Campo / Rebanho',
-                acaoUrl: 'registro_animais.html',
-                acaoLabel: 'Confirmar sexo',
-                isDraft: false,
-                criticaFechamento: false
-            });
-        } else if (issue.type === 'DATA_ND') {
-            groupBuckets.SAN_DATA_ND.items.push({ id: issue.id, titulo: `Animal ${issue.id}`, detalhe: issue.label });
-        } else if (issue.type === 'STAGE_OVER_450') {
-            groupBuckets.SAN_OVER_450.items.push({ id: issue.id, titulo: `Animal ${issue.id}`, detalhe: issue.label });
-        } else if (issue.type === 'SEXO_PENDENTE') {
-            groupBuckets.SAN_SEXO_ANTIGO.items.push({ id: issue.id, titulo: `Animal ${issue.id}`, detalhe: issue.detail });
+    //    - Demais grupos (Data N/D, >450d, sexo antigo, baixas sem data, vendas sem valor) -> SANEAMENTO AGRUPADO
+    const unifiedHerd = buildUnifiedHerdSanitation({
+        ativos: animaisAtivos,
+        baixados: animaisBaixados,
+        archivedMap,
+        cutoffDateIso: cutoffIso,
+        referenceDate: refDt
+    });
+
+    unifiedHerd.recentActionableSex.forEach(issue => {
+        rawActionable.push({
+            id: issue.archiveKey,
+            tipo: 'REBANHO_SEXO_PENDENTE',
+            modulo: 'Rebanho',
+            severidade: SEVERITY.ATENCAO,
+            titulo: `Bezerro ${issue.id}: sexo a confirmar`,
+            detalhe: `Nascido em ${formatDateBR(issue.nascIso)} • Definir Fêmea ou Macho.`,
+            desdeQuando: formatDateBR(issue.nascIso),
+            dateIso: issue.nascIso,
+            monthKey: issue.nascIso.slice(0, 7),
+            idadeDias: diffDaysFromRef(issue.nascIso, refDt),
+            valor: null,
+            donoSugerido: 'Campo / Rebanho',
+            acaoUrl: 'registro_animais.html',
+            acaoLabel: 'Confirmar sexo',
+            isDraft: false,
+            criticaFechamento: false
+        });
+    });
+
+    unifiedHerd.activeGroups.forEach(g => {
+        if (groupBuckets[g.id]) {
+            groupBuckets[g.id].items.push(...g.items.map(it => ({
+                id: it.id,
+                titulo: it.titulo,
+                detalhe: it.detalhe
+            })));
         }
     });
 
@@ -481,7 +496,9 @@ export function buildUnifiedInbox({
     const groupTitles = {
         SAN_DATA_ND: (n) => `${n} ${n === 1 ? 'vaca sem data de referência' : 'vacas sem data de referência'} (N/D)`,
         SAN_OVER_450: (n) => `${n} ${n === 1 ? 'lactação/seca acima de 450 dias' : 'lactações/secas acima de 450 dias'}`,
-        SAN_SEXO_ANTIGO: (n) => `${n} ${n === 1 ? 'animal antigo sem sexo' : 'animais antigos sem sexo'}`,
+        SAN_SEXO_ANTIGO: (n) => `${n} ${n === 1 ? 'animal sem sexo classificado' : 'animais sem sexo classificado'}`,
+        SAN_BAIXA_SEM_DATA: (n) => `${n} ${n === 1 ? 'baixa sem data registrada' : 'baixas sem data registrada'}`,
+        SAN_VENDA_SEM_VALOR: (n) => `${n} ${n === 1 ? 'venda antiga sem valor estruturado' : 'vendas antigas sem valor estruturado'}`,
         SAN_FIADOS_ANTIGOS: (n) => `${n} ${n === 1 ? 'fiado antigo' : 'fiados antigos'} (antes de ${formatDateBR(cutoffIso)})`,
         SAN_CLIENTES_DUPLICADOS: (n) => `${n} ${n === 1 ? 'possível cliente duplicado' : 'possíveis clientes duplicados'}`
     };

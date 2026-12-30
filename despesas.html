@@ -263,8 +263,8 @@
                             <i class="fas fa-arrow-down"></i>
                         </div>
                     </div>
-                    <p id="kpi-total-gasto" class="text-lg font-black text-rose-700 font-mono tracking-tight">R$ 0,00</p>
-                    <p id="kpi-qtd-lancamentos" class="text-[10px] text-stone-400 font-medium">0 lançamentos</p>
+                    <p id="kpi-total-gasto" class="text-lg font-black text-rose-700 font-mono tracking-tight">Carregando…</p>
+                    <p id="kpi-qtd-lancamentos" class="text-[10px] text-stone-400 font-medium">Sincronizando…</p>
                 </div>
 
                 <!-- KPI 2: Média Diária -->
@@ -275,7 +275,7 @@
                             <i class="fas fa-calculator"></i>
                         </div>
                     </div>
-                    <p id="kpi-media-dia" class="text-lg font-black text-stone-800 font-mono tracking-tight">R$ 0,00</p>
+                    <p id="kpi-media-dia" class="text-lg font-black text-stone-800 font-mono tracking-tight">Carregando…</p>
                     <p class="text-[10px] text-stone-400 font-medium">No período selecionado</p>
                 </div>
 
@@ -707,8 +707,10 @@
             fetchUserRole,
             renderRoleBlockedOverlay,
             moveToTrash,
-            paginateItems
+            paginateItems,
+            mountAppVersionFooter
         } from "./core-platform.js";
+        mountAppVersionFooter();
         import { getMonthKeyFromDate, isDateInClosedMonth } from "./inbox-closing-utils.js";
         import {
             MONTH_NAMES_PT,
@@ -983,15 +985,20 @@
         };
 
         function popularAnosFiltro() {
-            const anos = [...new Set(window.todasDespesas.map(d => d.DataObj?.getFullYear()))].filter(Boolean).sort((a, b) => b - a);
-            const selectAno = document.getElementById('filtro-ano');
             const anoAtual = new Date().getFullYear();
-            if (!anos.includes(anoAtual)) anos.unshift(anoAtual);
+            const maxAno = anoAtual + 1;
+            const anosReais = [...new Set(window.todasDespesas.map(d => d.DataObj?.getFullYear()))]
+                .filter(a => Number.isInteger(a) && a >= MIN_PLAUSIBLE_YEAR && a <= maxAno);
+            const primeiroAno = anosReais.length ? Math.min(...anosReais, anoAtual) : anoAtual;
+            const anos = [];
+            for (let y = maxAno; y >= primeiroAno; y--) {
+                anos.push(y);
+            }
 
+            const selectAno = document.getElementById('filtro-ano');
             selectAno.innerHTML = '<option value="all">Todos os Anos</option>';
             anos.forEach(a => {
-                const aviso = a < MIN_PLAUSIBLE_YEAR ? ' (verificar data)' : '';
-                selectAno.innerHTML += `<option value="${a}">${a}${aviso}</option>`;
+                selectAno.innerHTML += `<option value="${a}">${a}</option>`;
             });
 
             if (window.estadoFiltro.ano === 'all' || anos.includes(Number(window.estadoFiltro.ano))) {

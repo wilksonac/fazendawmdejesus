@@ -12,6 +12,46 @@ export const ROLES = {
     LEITURA: 'leitura'
 };
 
+export const ROLE_LABELS = {
+    [ROLES.DONO]: 'Dono / Sócio',
+    [ROLES.OPERACIONAL]: 'Operacional',
+    [ROLES.LEITURA]: 'Somente Leitura'
+};
+
+export const APP_VERSION = 'v2026.12.30-m9';
+export const APP_BUILD_LABEL = `Cockpit Agro • ${APP_VERSION}`;
+
+export function formatRoleLabel(role) {
+    return ROLE_LABELS[role] || 'Sem perfil';
+}
+
+export function mountAppVersionFooter(container = null) {
+    if (typeof document === 'undefined') return;
+    if (document.getElementById('app-build-version-footer')) return;
+    const footer = document.createElement('div');
+    footer.id = 'app-build-version-footer';
+    footer.className = 'text-center text-[10px] text-stone-400 font-mono py-3 pb-24 sm:pb-6 select-all';
+    footer.innerText = APP_BUILD_LABEL;
+    (container || document.body).appendChild(footer);
+}
+
+export function renderLoadingMarkup(text = 'Carregando…') {
+    return `<span class="inline-flex items-center gap-1.5 text-stone-400 font-semibold text-xs animate-pulse"><i class="fas fa-circle-notch fa-spin text-emerald-700"></i> ${text}</span>`;
+}
+
+export function renderSyncErrorBanner(containerId, message, retryFnName = 'location.reload') {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = `
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs text-rose-900">
+            <span><i class="fas fa-triangle-exclamation text-rose-600 mr-1"></i> ${message || 'Erro ao sincronizar dados.'}</span>
+            <button type="button" onclick="${retryFnName}()" class="px-2.5 py-1 bg-rose-600 text-white font-bold rounded-lg shrink-0 hover:bg-rose-700">Tentar novamente</button>
+        </div>
+    `;
+    el.classList.remove('hidden');
+}
+
 export const TRASH_RETENTION_DAYS = 30;
 
 const MODULE_ACCESS_MATRIX = {

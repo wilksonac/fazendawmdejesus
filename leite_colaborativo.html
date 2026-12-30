@@ -192,25 +192,25 @@
                     <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-stone-500 block truncate" id="lblTotalAno">Produção do Ano</span>
                     <p class="text-lg sm:text-xl lg:text-2xl font-black text-stone-900 font-mono mt-1 truncate" id="cardTotalLitros">--</p>
                     <div class="mt-1 flex items-center gap-1 text-[10px] font-bold" id="badgeCompProducao">
-                        <span class="text-stone-400">Calculando...</span>
+                        <span class="text-stone-400">Carregando…</span>
                     </div>
                 </div>
 
                 <!-- Card 2: Receita Total do Ano -->
                 <div class="agro-card p-3 sm:p-4 border-l-4 border-l-teal-600 flex flex-col justify-between overflow-hidden">
                     <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-stone-500 block truncate" id="lblReceitaAno">Receita do Ano</span>
-                    <p class="text-base sm:text-xl lg:text-2xl font-black text-stone-900 font-mono mt-1 truncate" id="cardReceita">R$ --</p>
+                    <p class="text-base sm:text-xl lg:text-2xl font-black text-stone-900 font-mono mt-1 truncate" id="cardReceita">Carregando…</p>
                     <div class="mt-1 flex items-center gap-1 text-[10px] font-bold" id="badgeCompReceita">
-                        <span class="text-stone-400">Calculando...</span>
+                        <span class="text-stone-400">Carregando…</span>
                     </div>
                 </div>
 
                 <!-- Card 3: Média Diária no Ano -->
                 <div class="agro-card p-3 sm:p-4 border-l-4 border-l-sky-600 flex flex-col justify-between overflow-hidden">
                     <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-stone-500 block truncate" id="lblMediaAno">Média Diária</span>
-                    <p class="text-lg sm:text-xl lg:text-2xl font-black text-stone-900 font-mono mt-1 truncate" id="cardMedia">--</p>
+                    <p class="text-lg sm:text-xl lg:text-2xl font-black text-stone-900 font-mono mt-1 truncate" id="cardMedia">Carregando…</p>
                     <div class="mt-1 flex items-center gap-1 text-[10px] font-bold" id="badgeCompMedia">
-                        <span class="text-stone-400">Calculando...</span>
+                        <span class="text-stone-400">Carregando…</span>
                     </div>
                 </div>
 
@@ -637,7 +637,8 @@
             writeBatch
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { formatDateBR } from "./finance-utils.js";
-        import { moveToTrash, buildAuditStamp } from "./core-platform.js";
+        import { moveToTrash, buildAuditStamp, mountAppVersionFooter } from "./core-platform.js";
+        mountAppVersionFooter();
         import { getMonthKeyFromDate, isDateInClosedMonth } from "./inbox-closing-utils.js";
         import {
             toLocalIsoDate,
