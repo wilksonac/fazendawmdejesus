@@ -225,6 +225,24 @@
             </div>
         </section>
 
+        <!-- ⚠️ ALERTA DE DIAS FALTANTES NO MÊS CORRENTE -->
+        <section id="missingDaysAlert" class="hidden agro-card p-4 bg-amber-50 border border-amber-300 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                        <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 id="missingDaysTitle" class="text-xs sm:text-sm font-extrabold text-amber-950">Pendências de lançamento no mês</h3>
+                        <p class="text-[11px] text-amber-800">Lance a produção ou marque explicitamente como "Sem ordenha" com motivo para limpar o alerta.</p>
+                    </div>
+                </div>
+            </div>
+            <div id="missingDaysList" class="flex flex-wrap gap-2 pt-1">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
         <!-- 📝 2. FORMULÁRIO DE REGISTRO / EDIÇÃO DE LEITE -->
         <section class="agro-card p-4 sm:p-5 border border-stone-200">
             <div class="flex items-center justify-between mb-3 pb-2 border-b border-stone-100">
@@ -248,14 +266,14 @@
                 <!-- Manhã -->
                 <div>
                     <label class="block text-xs font-bold text-stone-600 mb-1">Manhã (Litros)</label>
-                    <input type="number" step="0.01" inputmode="decimal" id="inputManha" required placeholder="0.00"
+                    <input type="number" step="0.01" inputmode="decimal" id="inputManha" required placeholder="0,00"
                         class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2.5 text-base font-bold font-mono text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none h-[44px]">
                 </div>
 
                 <!-- Tarde -->
                 <div>
                     <label class="block text-xs font-bold text-stone-600 mb-1">Tarde (Opcional)</label>
-                    <input type="number" step="0.01" inputmode="decimal" id="inputTarde" placeholder="0.00"
+                    <input type="number" step="0.01" inputmode="decimal" id="inputTarde" placeholder="0,00"
                         class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2.5 text-base font-bold font-mono text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none h-[44px]">
                 </div>
 
@@ -263,16 +281,22 @@
                 <div>
                     <div class="flex justify-between items-center mb-1">
                         <label class="block text-xs font-bold text-stone-600">Preço (R$/L)</label>
-                        <button type="button" id="btnSaveDefaultPrice"
+                        <button type="button" id="btnConfigPriceRule"
                             class="text-[10px] text-emerald-700 hover:text-emerald-900 font-bold underline"
-                            title="Salvar este valor como padrão para futuros lançamentos">Salvar padrão</button>
+                            title="Configurar preço vigente e data de vigência">Vigência</button>
                     </div>
                     <input type="number" step="0.01" inputmode="decimal" id="inputPreco" required placeholder="2.50"
                         class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2.5 text-base font-bold font-mono text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none h-[44px]">
+                    <span id="priceRuleHint" class="text-[10px] text-emerald-700 font-semibold block mt-1">Vigente: R$ 2,50/L desde 26/11/2026</span>
                 </div>
 
-                <!-- Botão Salvar -->
-                <div class="flex items-end">
+                <!-- Botões Salvar / Cancelar -->
+                <div class="flex items-start lg:items-end gap-2 pt-0 lg:pb-5">
+                    <button type="button" id="btnCancelarEdicao"
+                        class="hidden h-[44px] px-3.5 bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shrink-0">
+                        <i class="fas fa-xmark"></i>
+                        <span>Cancelar</span>
+                    </button>
                     <button type="submit" id="btnSalvar"
                         class="w-full h-[44px] hero-gradient text-white font-extrabold text-sm rounded-xl shadow-md active:scale-98 transition flex items-center justify-center gap-2">
                         <i class="fas fa-check"></i>
@@ -280,6 +304,11 @@
                     </button>
                 </div>
             </form>
+
+            <!-- Aviso inline se a data selecionada já possui lançamento -->
+            <div id="duplicateNotice" class="hidden mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center justify-between gap-2">
+                <!-- Preenchido via JS -->
+            </div>
         </section>
 
         <!-- 🔍 3. HISTÓRICO DE REGISTROS & FILTROS -->
@@ -323,18 +352,24 @@
                 </div>
 
                 <!-- Resumo dos Resultados do Filtro (Cards de Destaque) -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-stone-200/60">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3 pt-3 border-t border-stone-200/60">
                     <div class="p-2.5 bg-white rounded-xl border border-stone-200 flex flex-col justify-between">
                         <span class="text-[10px] font-black uppercase text-stone-400 block tracking-wider">Volume Filtrado</span>
-                        <span class="text-base font-black text-stone-900 font-mono mt-0.5" id="filtro-total-litros">0,0 L</span>
+                        <span class="text-base font-black text-stone-900 font-mono mt-0.5" id="filtro-total-litros">0 L</span>
                     </div>
                     <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 flex flex-col justify-between">
                         <span class="text-[10px] font-black uppercase text-emerald-800 block tracking-wider">Valor Total (Faturamento)</span>
                         <span class="text-base font-black text-emerald-900 font-mono mt-0.5" id="filtro-total-valor">R$ 0,00</span>
                     </div>
-                    <div class="p-2.5 bg-white rounded-xl border border-stone-200 col-span-2 sm:col-span-1 flex flex-col justify-between">
-                        <span class="text-[10px] font-black uppercase text-stone-400 block tracking-wider">Média no Período</span>
-                        <span class="text-xs font-bold text-stone-700 font-mono mt-0.5" id="filtro-media-dia">0,0 L/dia</span>
+                    <div class="p-2.5 bg-white rounded-xl border border-stone-200 flex flex-col justify-between">
+                        <span class="text-[10px] font-black uppercase text-sky-700 block tracking-wider">Média / Dia Lançado</span>
+                        <span class="text-sm font-black text-stone-900 font-mono mt-0.5" id="filtro-media-lancado">0,0 L/dia</span>
+                        <span class="text-[10px] text-stone-500 font-medium" id="filtro-dias-lancados">0 dias lançados</span>
+                    </div>
+                    <div class="p-2.5 bg-white rounded-xl border border-stone-200 flex flex-col justify-between">
+                        <span class="text-[10px] font-black uppercase text-amber-700 block tracking-wider">Média / Dia Calendário</span>
+                        <span class="text-sm font-black text-stone-900 font-mono mt-0.5" id="filtro-media-calendario">0,0 L/dia</span>
+                        <span class="text-[10px] text-stone-500 font-medium" id="filtro-dias-calendario">0 dias corridos</span>
                     </div>
                 </div>
             </div>
@@ -498,6 +533,46 @@
 
     </main>
 
+    <!-- MODAL DE CONFIGURAÇÃO DE PREÇO VIGENTE COM DATA DE VIGÊNCIA -->
+    <div id="modalPriceConfig" class="hidden fixed inset-0 z-50 bg-stone-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="agro-card bg-white w-full max-w-md rounded-b-none sm:rounded-2xl p-5 space-y-4 shadow-2xl border border-stone-200">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div>
+                    <h3 class="font-extrabold text-sm text-stone-900">Tabela de Preço Vigente do Leite</h3>
+                    <p class="text-[11px] text-stone-500">Mudanças de preço não alteram lançamentos passados.</p>
+                </div>
+                <button type="button" id="btnClosePriceModal" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:text-stone-800 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="space-y-1.5">
+                <span class="text-[10px] font-bold uppercase text-stone-500">Vigências cadastradas</span>
+                <div id="priceHistoryList" class="space-y-1.5 max-h-40 overflow-y-auto">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+
+            <form id="priceRuleForm" class="space-y-3 pt-2 border-t border-stone-100">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">Vigência a partir de</label>
+                        <input type="date" id="inputRuleDate" required
+                            class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">Preço (R$/L)</label>
+                        <input type="number" step="0.01" min="0.01" id="inputRulePrice" required placeholder="2.50"
+                            class="w-full bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold font-mono text-stone-800 focus:outline-none">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-sm">
+                    Salvar Vigência de Preço
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- 📲 BARRA DE NAVEGAÇÃO INFERIOR FIXA (BOTTOM BAR) -->
     <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 shadow-lg px-2 py-1.5 safe-bottom">
         <div class="max-w-md mx-auto flex items-center justify-around">
@@ -555,11 +630,31 @@
             doc,
             getDoc,
             getDocs,
+            addDoc,
             setDoc,
             deleteDoc,
             onSnapshot,
             writeBatch
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { formatDateBR } from "./finance-utils.js";
+        import { moveToTrash, buildAuditStamp } from "./core-platform.js";
+        import { getMonthKeyFromDate, isDateInClosedMonth } from "./inbox-closing-utils.js";
+        import {
+            toLocalIsoDate,
+            formatDayMonthBR,
+            getMonthRangeIso,
+            formatMoneyBR,
+            formatDecimalBR,
+            formatLitersBR,
+            normalizePriceHistory,
+            upsertPriceRule,
+            resolveEffectiveMilkPrice,
+            normalizeMilkEntry,
+            findDuplicateMilkRecord,
+            formatDuplicateConfirmMessage,
+            findMissingMilkDays,
+            calculateMilkAverages
+        } from "./milk-utils.js";
 
         // Configuração
         const firebaseConfig = window.globalFirebaseConfig || {
@@ -591,10 +686,26 @@
             inputManha: document.getElementById('inputManha'),
             inputTarde: document.getElementById('inputTarde'),
             inputPreco: document.getElementById('inputPreco'),
-            btnSaveDefaultPrice: document.getElementById('btnSaveDefaultPrice'),
+            priceRuleHint: document.getElementById('priceRuleHint'),
+            btnConfigPriceRule: document.getElementById('btnConfigPriceRule'),
+            btnCancelarEdicao: document.getElementById('btnCancelarEdicao'),
+            duplicateNotice: document.getElementById('duplicateNotice'),
             formModeLabel: document.getElementById('formModeLabel'),
             formTitle: document.getElementById('formTitle'),
             btnSalvarText: document.getElementById('btnSalvarText'),
+
+            // Alerta de faltantes
+            missingDaysAlert: document.getElementById('missingDaysAlert'),
+            missingDaysTitle: document.getElementById('missingDaysTitle'),
+            missingDaysList: document.getElementById('missingDaysList'),
+
+            // Modal Vigência de Preço
+            modalPriceConfig: document.getElementById('modalPriceConfig'),
+            btnClosePriceModal: document.getElementById('btnClosePriceModal'),
+            priceHistoryList: document.getElementById('priceHistoryList'),
+            priceRuleForm: document.getElementById('priceRuleForm'),
+            inputRuleDate: document.getElementById('inputRuleDate'),
+            inputRulePrice: document.getElementById('inputRulePrice'),
 
             // Listas
             recentTable: document.getElementById('recentRecordsTable'),
@@ -626,6 +737,10 @@
         let unsubscribeData = null;
         let chartInstances = {};
         let allDataCache = [];
+        let milkPriceHistory = normalizePriceHistory();
+        let legacyDefaultPrice = null;
+        let editingDocId = null;
+        let userManuallyEditedPrice = false;
 
         // --- Autenticação ---
         onAuthStateChanged(auth, user => {
@@ -682,40 +797,257 @@
         // --- Inicialização Imediata ---
         async function initSystem() {
             try {
-                await loadDefaultPrice();
-                dom.inputData.value = new Date().toISOString().split('T')[0];
+                const todayIso = toLocalIsoDate(new Date());
+                dom.inputData.value = todayIso;
+                await loadPriceConfig();
+                applyEffectivePriceForDate(todayIso, true);
                 listenToData();
             } catch (e) {
                 console.error("Erro na inicialização:", e);
             }
         }
 
-        // --- Preço Padrão ---
-        async function loadDefaultPrice() {
+        // --- Preço Vigente com Data de Vigência ---
+        async function loadPriceConfig() {
             try {
                 const docSnap = await getDoc(settingsRef);
-                if (docSnap.exists() && docSnap.data().defaultMilkPrice) {
-                    dom.inputPreco.value = docSnap.data().defaultMilkPrice;
+                if (docSnap.exists()) {
+                    const cfg = docSnap.data();
+                    legacyDefaultPrice = cfg.defaultMilkPrice ?? null;
+                    milkPriceHistory = normalizePriceHistory(cfg.milkPriceHistory, legacyDefaultPrice);
                 } else {
-                    dom.inputPreco.value = "2.50";
+                    milkPriceHistory = normalizePriceHistory();
                 }
             } catch (e) {
-                dom.inputPreco.value = "2.50";
+                console.warn("Usando tabela de preço padrão:", e);
+                milkPriceHistory = normalizePriceHistory();
+            }
+            renderPriceHistoryList();
+        }
+
+        function applyEffectivePriceForDate(dateIso, force = false) {
+            const resolved = resolveEffectiveMilkPrice(dateIso, milkPriceHistory, legacyDefaultPrice);
+            if (force || !userManuallyEditedPrice) {
+                dom.inputPreco.value = resolved.price.toFixed(2);
+            }
+            if (dom.priceRuleHint) {
+                dom.priceRuleHint.textContent = `Vigente: ${formatMoneyBR(resolved.price)}/L desde ${formatDateBR(resolved.effectiveDate)}`;
             }
         }
 
-        if (dom.btnSaveDefaultPrice) {
-            dom.btnSaveDefaultPrice.onclick = async () => {
-                const newPrice = parseFloat(dom.inputPreco.value);
-                if (!newPrice || newPrice <= 0) return showToast("Insira um preço válido", "error");
+        function updateDuplicateNotice(dateIso) {
+            if (!dom.duplicateNotice) return;
+            const existing = findDuplicateMilkRecord(allDataCache, dateIso);
+            if (!existing || editingDocId === dateIso) {
+                dom.duplicateNotice.classList.add('hidden');
+                dom.duplicateNotice.innerHTML = '';
+                return;
+            }
+            dom.duplicateNotice.classList.remove('hidden');
+            const resumo = existing.semOrdenha
+                ? `Marcado como <strong>Sem ordenha</strong> (${existing.motivoSemOrdenha || 'sem motivo'})`
+                : `Manhã: <strong>${formatLitersBR(existing.Manha, { minDecimals: 1, maxDecimals: 1 })}</strong> • Tarde: <strong>${formatLitersBR(existing.Tarde, { minDecimals: 1, maxDecimals: 1 })}</strong> • Total: <strong>${formatLitersBR(existing.Producao_Total, { minDecimals: 1, maxDecimals: 1 })}</strong>`;
+
+            dom.duplicateNotice.innerHTML = `
+                <span class="flex items-center gap-1.5 flex-wrap">
+                    <i class="fas fa-circle-exclamation text-amber-600"></i>
+                    <span>Já existe registro em <strong>${formatDateBR(dateIso)}</strong>: ${resumo}</span>
+                </span>
+                <button type="button" id="btnCarregarExistente" class="px-2.5 py-1 bg-amber-200/80 hover:bg-amber-200 text-amber-950 font-bold rounded-lg text-[11px] shrink-0">
+                    Editar existente
+                </button>
+            `;
+            const btnLoad = document.getElementById('btnCarregarExistente');
+            if (btnLoad) {
+                btnLoad.onclick = () => enterEditMode(existing);
+            }
+        }
+
+        function enterEditMode(record) {
+            editingDocId = record.dateIso;
+            userManuallyEditedPrice = true;
+            dom.inputData.value = record.dateIso;
+            dom.inputManha.value = record.Manha;
+            dom.inputTarde.value = record.Tarde || "";
+            dom.inputPreco.value = Number(record.Preco_Venda || 0).toFixed(2);
+            dom.formModeLabel.classList.remove('hidden');
+            dom.btnCancelarEdicao.classList.remove('hidden');
+            dom.formTitle.textContent = `Editando Coleta (${formatDateBR(record.dateIso)})`;
+            dom.btnSalvarText.textContent = "Atualizar Registro";
+            applyEffectivePriceForDate(record.dateIso, false);
+            updateDuplicateNotice(record.dateIso);
+            dom.inputManha.focus();
+            window.scrollTo({ top: 150, behavior: 'smooth' });
+        }
+
+        function exitEditMode(keepDate = false) {
+            editingDocId = null;
+            userManuallyEditedPrice = false;
+            dom.inputManha.value = "";
+            dom.inputTarde.value = "";
+            if (!keepDate) {
+                dom.inputData.value = toLocalIsoDate(new Date());
+            }
+            dom.formModeLabel.classList.add('hidden');
+            dom.btnCancelarEdicao.classList.add('hidden');
+            dom.formTitle.textContent = "Lançar Produção do Dia";
+            dom.btnSalvarText.textContent = "Salvar Registro";
+            applyEffectivePriceForDate(dom.inputData.value, true);
+            updateDuplicateNotice(dom.inputData.value);
+        }
+
+        dom.inputData.addEventListener('change', () => {
+            if (!editingDocId) {
+                userManuallyEditedPrice = false;
+                applyEffectivePriceForDate(dom.inputData.value, true);
+            }
+            updateDuplicateNotice(dom.inputData.value);
+        });
+
+        dom.inputPreco.addEventListener('input', () => {
+            userManuallyEditedPrice = true;
+        });
+
+        if (dom.btnCancelarEdicao) {
+            dom.btnCancelarEdicao.onclick = () => {
+                exitEditMode(false);
+                showToast("Edição cancelada. Nenhuma alteração foi salva.", "info");
+            };
+        }
+
+        function renderPriceHistoryList() {
+            if (!dom.priceHistoryList) return;
+            const ordered = [...milkPriceHistory].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate));
+            dom.priceHistoryList.innerHTML = ordered.map(rule => `
+                <div class="flex items-center justify-between p-2.5 bg-stone-50 rounded-xl border border-stone-200 text-xs">
+                    <span class="font-semibold text-stone-700">A partir de <strong>${formatDateBR(rule.effectiveDate)}</strong></span>
+                    <span class="font-mono font-black text-emerald-800">${formatMoneyBR(rule.price)}/L</span>
+                </div>
+            `).join('');
+        }
+
+        if (dom.btnConfigPriceRule) {
+            dom.btnConfigPriceRule.onclick = () => {
+                dom.inputRuleDate.value = dom.inputData.value || toLocalIsoDate(new Date());
+                dom.inputRulePrice.value = dom.inputPreco.value || "2.50";
+                renderPriceHistoryList();
+                dom.modalPriceConfig.classList.remove('hidden');
+            };
+        }
+
+        if (dom.btnClosePriceModal) {
+            dom.btnClosePriceModal.onclick = () => dom.modalPriceConfig.classList.add('hidden');
+        }
+
+        if (dom.priceRuleForm) {
+            dom.priceRuleForm.onsubmit = async (e) => {
+                e.preventDefault();
+                const effDate = dom.inputRuleDate.value;
+                const newPrice = parseFloat(dom.inputRulePrice.value);
+                if (!effDate || !newPrice || newPrice <= 0) {
+                    return showToast("Informe data de vigência e preço válidos.", "error");
+                }
 
                 try {
-                    await setDoc(settingsRef, { defaultMilkPrice: newPrice }, { merge: true });
-                    showToast("Preço padrão atualizado!", "success");
-                } catch (e) {
-                    showToast("Erro ao salvar padrão: " + e.message, "error");
+                    const updatedHistory = upsertPriceRule(milkPriceHistory, effDate, newPrice, legacyDefaultPrice);
+                    const latestActive = resolveEffectiveMilkPrice(toLocalIsoDate(new Date()), updatedHistory);
+                    await setDoc(settingsRef, {
+                        milkPriceHistory: updatedHistory,
+                        defaultMilkPrice: latestActive.price
+                    }, { merge: true });
+
+                    milkPriceHistory = updatedHistory;
+                    renderPriceHistoryList();
+                    if (!editingDocId) {
+                        userManuallyEditedPrice = false;
+                        applyEffectivePriceForDate(dom.inputData.value, true);
+                    }
+                    dom.modalPriceConfig.classList.add('hidden');
+                    showToast(`Vigência salva: ${formatMoneyBR(newPrice)}/L a partir de ${formatDateBR(effDate)}`, "success");
+                } catch (err) {
+                    showToast("Erro ao salvar vigência: " + err.message, "error");
                 }
             };
+        }
+
+        // --- Alerta de Dias Faltantes no Mês Corrente ---
+        function renderMissingDaysAlert() {
+            if (!dom.missingDaysAlert || !dom.missingDaysList) return;
+            const hoje = new Date();
+            const missing = findMissingMilkDays(allDataCache, hoje.getFullYear(), hoje.getMonth(), hoje);
+
+            if (missing.count === 0) {
+                dom.missingDaysAlert.classList.add('hidden');
+                dom.missingDaysList.innerHTML = '';
+                return;
+            }
+
+            dom.missingDaysAlert.classList.remove('hidden');
+            if (missing.yesterdayMissing) {
+                dom.missingDaysTitle.textContent = missing.count === 1
+                    ? `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado`
+                    : `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado (+ ${missing.count - 1} ${missing.count - 1 === 1 ? 'dia pendente' : 'dias pendentes'} no mês)`;
+            } else {
+                dom.missingDaysTitle.textContent = `${missing.count} ${missing.count === 1 ? 'dia sem lançamento' : 'dias sem lançamento'} no mês corrente`;
+            }
+
+            dom.missingDaysList.innerHTML = missing.missingDates.map(iso => `
+                <div class="inline-flex items-center gap-1.5 bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs shadow-sm">
+                    <span class="font-mono font-extrabold text-amber-950">${formatDayMonthBR(iso)}</span>
+                    <button type="button" class="btn-fill-missing px-2 py-0.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold rounded-lg text-[11px]" data-date="${iso}">
+                        Lançar
+                    </button>
+                    <button type="button" class="btn-no-milk px-2 py-0.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-lg text-[11px]" data-date="${iso}">
+                        Sem ordenha
+                    </button>
+                </div>
+            `).join('');
+
+            dom.missingDaysList.querySelectorAll('.btn-fill-missing').forEach(btn => {
+                btn.onclick = () => {
+                    const iso = btn.dataset.date;
+                    exitEditMode(true);
+                    dom.inputData.value = iso;
+                    applyEffectivePriceForDate(iso, true);
+                    updateDuplicateNotice(iso);
+                    dom.inputManha.focus();
+                    window.scrollTo({ top: 150, behavior: 'smooth' });
+                };
+            });
+
+            dom.missingDaysList.querySelectorAll('.btn-no-milk').forEach(btn => {
+                btn.onclick = async () => {
+                    const iso = btn.dataset.date;
+                    const motivo = prompt(`Marcar ${formatDateBR(iso)} como "Sem ordenha".\nInforme o motivo (ex.: sem coleta, manutenção, tratamento):`);
+                    if (motivo === null) return;
+                    const motivoLimpo = motivo.trim();
+                    if (!motivoLimpo) {
+                        return showToast("Informe o motivo para registrar 'Sem ordenha'.", "error");
+                    }
+                    try {
+                        const [ano, mes, dia] = iso.split('-').map(Number);
+                        const resolved = resolveEffectiveMilkPrice(iso, milkPriceHistory, legacyDefaultPrice);
+                        await setDoc(doc(productionRef, iso), {
+                            Data: new Date(ano, mes - 1, dia, 12, 0, 0),
+                            Manha: 0,
+                            Tarde: 0,
+                            Preco_Venda: resolved.price,
+                            Producao_Total: 0,
+                            Total_Venda: 0,
+                            Total_Laticinio: 0,
+                            Mes: mes,
+                            Ano: ano,
+                            Joza: 0,
+                            semOrdenha: true,
+                            motivoSemOrdenha: motivoLimpo,
+                            Observacoes: `Sem ordenha: ${motivoLimpo}`
+                        });
+                        showToast(`Dia ${formatDayMonthBR(iso)} marcado como sem ordenha.`, "info");
+                    } catch (err) {
+                        showToast("Erro ao salvar: " + err.message, "error");
+                    }
+                };
+            });
         }
 
         // --- Listener em Tempo Real (Firestore com Múltiplos Formatos) ---
@@ -725,52 +1057,22 @@
             unsubscribeData = onSnapshot(productionRef, (snapshot) => {
                 const data = [];
                 snapshot.forEach(docSnap => {
-                    const raw = docSnap.data();
-                    const d = { ...raw, docId: docSnap.id };
-
-                    // Parse da Data
-                    if (raw.Data && raw.Data.toDate) {
-                        d.Data = raw.Data.toDate();
-                    } else if (raw.Data && typeof raw.Data === 'string') {
-                        if (raw.Data.match(/^\d{4}-\d{2}-\d{2}$/)) {
-                            d.Data = new Date(raw.Data + 'T00:00:00');
-                        } else {
-                            const parts = raw.Data.split('/');
-                            if (parts.length === 3) d.Data = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-                            else d.Data = new Date(raw.Data);
-                        }
-                    } else if (raw.date && typeof raw.date === 'string') {
-                        d.Data = new Date(raw.date + 'T00:00:00');
-                    } else if (docSnap.id && docSnap.id.match(/^\d{4}-\d{2}-\d{2}$/)) {
-                        d.Data = new Date(docSnap.id + 'T00:00:00');
-                    } else {
-                        d.Data = new Date();
-                    }
-
-                    // Parse dos Litros e Preço
-                    d.Manha = Number(raw.Manha !== undefined ? raw.Manha : (raw.morningLiters || 0));
-                    d.Tarde = Number(raw.Tarde !== undefined ? raw.Tarde : (raw.afternoonLiters || 0));
-                    d.Producao_Total = Number(raw.Producao_Total !== undefined ? raw.Producao_Total : (raw.totalLiters || (d.Manha + d.Tarde)));
-                    d.Preco_Venda = Number(raw.Preco_Venda !== undefined ? raw.Preco_Venda : (raw.milkPrice || raw.preco || 2.50));
-                    d.Total_Venda = Number(raw.Total_Venda !== undefined ? raw.Total_Venda : (raw.revenue || (d.Producao_Total * d.Preco_Venda)));
-                    d.Ano = d.Ano || d.Data.getFullYear();
-
-                    data.push(d);
+                    data.push(normalizeMilkEntry(docSnap.id, docSnap.data()));
                 });
 
                 allDataCache = data.sort((a, b) => a.Data - b.Data);
 
-                updateDashboard(allDataCache);
+                renderMissingDaysAlert();
+                updateDuplicateNotice(dom.inputData.value);
 
-                if (!dom.filterStart.value) {
+                if (!dom.filterStart.value || !dom.filterEnd.value) {
                     const today = new Date();
-                    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-                    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-
-                    dom.filterStart.value = firstDay.toISOString().split('T')[0];
-                    dom.filterEnd.value = lastDay.toISOString().split('T')[0];
+                    const range = getMonthRangeIso(today.getFullYear(), today.getMonth());
+                    dom.filterStart.value = range.startIso;
+                    dom.filterEnd.value = range.endIso;
                 }
 
+                updateDashboard(allDataCache);
                 applyFiltersAndRender();
             }, (error) => {
                 console.error("Erro no listener leite:", error);
@@ -780,16 +1082,33 @@
         // --- Formulário Submit (Salvar/Editar) ---
         dom.form.onsubmit = async (e) => {
             e.preventDefault();
+            const dateVal = dom.inputData.value;
+            try {
+                const mKey = getMonthKeyFromDate(dateVal);
+                if (mKey) {
+                    const closeSnap = await getDoc(doc(db, `artifacts/${appId}/public/data/monthly_closings`, mKey));
+                    if (closeSnap.exists() && isDateInClosedMonth(dateVal, { [mKey]: closeSnap.data() })) {
+                        return showToast(`O mês ${mKey} está FECHADO (somente leitura). Reabra em Pendências & Fechamento.`, "error");
+                    }
+                }
+            } catch (_) {}
+            const existing = findDuplicateMilkRecord(allDataCache, dateVal);
+            if (existing && editingDocId !== dateVal) {
+                if (!confirm(formatDuplicateConfirmMessage(existing))) {
+                    return;
+                }
+            }
+
             const btn = dom.form.querySelector('button[type="submit"]');
             const originalText = dom.btnSalvarText.textContent;
             btn.disabled = true;
             dom.btnSalvarText.textContent = "Salvando...";
 
             try {
-                const dateVal = dom.inputData.value;
                 const manha = parseFloat(dom.inputManha.value) || 0;
                 const tarde = parseFloat(dom.inputTarde.value) || 0;
-                const price = parseFloat(dom.inputPreco.value) || 2.50;
+                const resolved = resolveEffectiveMilkPrice(dateVal, milkPriceHistory, legacyDefaultPrice);
+                const price = parseFloat(dom.inputPreco.value) || resolved.price;
 
                 const [ano, mes, dia] = dateVal.split('-').map(Number);
                 const dataObj = new Date(ano, mes - 1, dia, 12, 0, 0);
@@ -797,6 +1116,7 @@
                 const total = manha + tarde;
                 const receita = total * price;
 
+                const stamp = buildAuditStamp(auth.currentUser, editingDocId ? 'UPDATE' : 'CREATE');
                 const payload = {
                     Data: dataObj,
                     Manha: manha,
@@ -808,23 +1128,24 @@
                     Mes: mes,
                     Ano: ano,
                     Joza: 0,
+                    semOrdenha: false,
+                    motivoSemOrdenha: "",
+                    autor_nome: stamp.autor_nome,
+                    atualizado_por: stamp.autor_nome,
+                    atualizado_em: stamp.quando_iso,
                     Observacoes: "Inserido via Sistema"
                 };
 
                 await setDoc(doc(productionRef, dateVal), payload);
-                showToast("Registro de leite salvo com sucesso!", "success");
+                showToast(editingDocId ? "Registro de leite atualizado!" : "Registro de leite salvo com sucesso!", "success");
 
-                dom.inputManha.value = "";
-                dom.inputTarde.value = "";
-                dom.formModeLabel.classList.add('hidden');
-                dom.formTitle.textContent = "Lançar Produção do Dia";
-                dom.btnSalvarText.textContent = "Salvar Registro";
-
+                exitEditMode(false);
             } catch (error) {
                 showToast("Erro ao salvar: " + error.message, "error");
             } finally {
                 btn.disabled = false;
-                dom.btnSalvarText.textContent = originalText;
+                if (!editingDocId) dom.btnSalvarText.textContent = "Salvar Registro";
+                else dom.btnSalvarText.textContent = originalText;
             }
         };
 
@@ -835,60 +1156,51 @@
             const startVal = dom.filterStart.value;
             const endVal = dom.filterEnd.value;
 
-            let filtered = [...allDataCache];
-
-            if (startVal) {
-                const startDate = new Date(startVal + "T00:00:00");
-                filtered = filtered.filter(d => d.Data >= startDate);
-            }
-            if (endVal) {
-                const endDate = new Date(endVal + "T23:59:59.999");
-                filtered = filtered.filter(d => d.Data <= endDate);
-            }
-
-            const forList = [...filtered].sort((a, b) => b.Data - a.Data);
-
-            const sumTotal = forList.reduce((acc, curr) => acc + (curr.Producao_Total || 0), 0);
-            const sumValor = forList.reduce((acc, curr) => acc + (curr.Total_Venda || ((curr.Producao_Total || 0) * (curr.Preco_Venda || 0)) || 0), 0);
-            const mediaDia = forList.length > 0 ? (sumTotal / forList.length) : 0;
+            const stats = calculateMilkAverages(allDataCache, startVal, endVal, new Date());
+            const forList = [...stats.filtered].sort((a, b) => b.Data - a.Data);
+            const forCharts = [...stats.filtered].sort((a, b) => a.Data - b.Data);
 
             if (dom.filteredTotalDisplay) {
                 dom.filteredTotalDisplay.innerHTML = `
-                    <span><i class="fas fa-droplet text-emerald-700"></i> ${sumTotal.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L</span>
+                    <span><i class="fas fa-droplet text-emerald-700"></i> ${formatLitersBR(stats.totalLitros, { maxDecimals: 1 })}</span>
                     <span class="text-stone-300 mx-1">|</span>
-                    <span class="text-emerald-950 font-black">${sumValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                    <span class="text-emerald-950 font-black">${formatMoneyBR(stats.totalReceita)}</span>
                 `;
             }
 
             const elLitros = document.getElementById('filtro-total-litros');
-            if (elLitros) elLitros.textContent = `${sumTotal.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`;
+            if (elLitros) elLitros.textContent = formatLitersBR(stats.totalLitros, { maxDecimals: 1 });
 
             const elValor = document.getElementById('filtro-total-valor');
-            if (elValor) elValor.textContent = sumValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            if (elValor) elValor.textContent = formatMoneyBR(stats.totalReceita);
 
-            const elMedia = document.getElementById('filtro-media-dia');
-            if (elMedia) elMedia.textContent = `${mediaDia.toFixed(1)} L/dia (${forList.length} ${forList.length === 1 ? 'dia' : 'dias'})`;
+            const elMedLancado = document.getElementById('filtro-media-lancado');
+            if (elMedLancado) elMedLancado.textContent = `${formatDecimalBR(stats.mediaDiaLancado, 1)} L/dia`;
+            const elDiasLanc = document.getElementById('filtro-dias-lancados');
+            if (elDiasLanc) elDiasLanc.textContent = `${stats.diasLancados} ${stats.diasLancados === 1 ? 'dia lançado' : 'dias lançados'}`;
+
+            const elMedCal = document.getElementById('filtro-media-calendario');
+            if (elMedCal) elMedCal.textContent = `${formatDecimalBR(stats.mediaDiaCalendario, 1)} L/dia`;
+            const elDiasCal = document.getElementById('filtro-dias-calendario');
+            if (elDiasCal) elDiasCal.textContent = `${stats.diasCalendario} ${stats.diasCalendario === 1 ? 'dia corrido' : 'dias corridos'}`;
 
             renderRecords(forList);
+            renderCharts(forCharts, allDataCache);
         }
 
         dom.btnFilter.onclick = applyFiltersAndRender;
 
         dom.btnClearFilter.onclick = () => {
             const today = new Date();
-            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-
-            dom.filterStart.value = firstDay.toISOString().split('T')[0];
-            dom.filterEnd.value = lastDay.toISOString().split('T')[0];
+            const range = getMonthRangeIso(today.getFullYear(), today.getMonth());
+            dom.filterStart.value = range.startIso;
+            dom.filterEnd.value = range.endIso;
             applyFiltersAndRender();
         };
 
         // --- Renderização de Registros (Mobile Cards & Desktop Table) ---
         function renderRecords(data) {
-            // 1. Tabela Desktop
             dom.recentTable.innerHTML = '';
-            // 2. Cards Mobile
             dom.mobileList.innerHTML = '';
 
             if (data.length === 0) {
@@ -899,37 +1211,74 @@
             }
 
             data.forEach(row => {
-                const dateStr = row.Data.toISOString().split('T')[0];
+                const dateStr = row.dateIso;
                 const diaSemana = row.Data.toLocaleDateString('pt-BR', { weekday: 'short' }).toUpperCase().replace('.', '');
-                const dataFormatada = row.Data.toLocaleDateString('pt-BR');
+                const dataFormatada = formatDateBR(row.Data);
 
                 // Linha Desktop
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-emerald-50/50 transition";
-                tr.innerHTML = `
-                    <td class="px-5 py-3.5 font-bold text-stone-900 whitespace-nowrap">
-                        ${dataFormatada} <span class="text-[10px] text-stone-400 font-normal">(${diaSemana})</span>
-                    </td>
-                    <td class="px-5 py-3.5 text-sky-700 font-bold">${row.Manha.toFixed(1)} L</td>
-                    <td class="px-5 py-3.5 text-amber-700">${row.Tarde ? row.Tarde.toFixed(1) + ' L' : '-'}</td>
-                    <td class="px-5 py-3.5 font-extrabold text-stone-900">${row.Producao_Total.toFixed(1)} L</td>
-                    <td class="px-5 py-3.5">R$ ${row.Preco_Venda.toFixed(2)}</td>
-                    <td class="px-5 py-3.5 text-emerald-700 font-bold">R$ ${row.Total_Venda.toFixed(2)}</td>
-                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                        <button class="btn-edit text-sky-700 hover:text-sky-900 font-bold mr-3" data-date="${dateStr}">
-                            <i class="fas fa-pen-to-square"></i> Editar
-                        </button>
-                        <button class="btn-del text-red-600 hover:text-red-800 font-bold" data-date="${dateStr}">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </td>
-                `;
+                if (row.semOrdenha) {
+                    tr.innerHTML = `
+                        <td class="px-5 py-3.5 font-bold text-stone-900 whitespace-nowrap">
+                            ${dataFormatada} <span class="text-[10px] text-stone-400 font-normal">(${diaSemana})</span>
+                        </td>
+                        <td colspan="5" class="px-5 py-3.5">
+                            <span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded-md font-bold text-[10px] uppercase">Sem ordenha</span>
+                            <span class="text-stone-600 ml-1.5 font-sans">${row.motivoSemOrdenha || row.Observacoes || 'Sem motivo informado'}</span>
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button class="btn-edit text-sky-700 hover:text-sky-900 font-bold mr-3" data-date="${dateStr}">
+                                <i class="fas fa-pen-to-square"></i> Lançar
+                            </button>
+                            <button class="btn-del text-red-600 hover:text-red-800 font-bold" data-date="${dateStr}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td class="px-5 py-3.5 font-bold text-stone-900 whitespace-nowrap">
+                            ${dataFormatada} <span class="text-[10px] text-stone-400 font-normal">(${diaSemana})</span>
+                        </td>
+                        <td class="px-5 py-3.5 text-sky-700 font-bold">${formatLitersBR(row.Manha, { minDecimals: 1, maxDecimals: 1 })}</td>
+                        <td class="px-5 py-3.5 text-amber-700">${row.Tarde ? formatLitersBR(row.Tarde, { minDecimals: 1, maxDecimals: 1 }) : '-'}</td>
+                        <td class="px-5 py-3.5 font-extrabold text-stone-900">${formatLitersBR(row.Producao_Total, { minDecimals: 1, maxDecimals: 1 })}</td>
+                        <td class="px-5 py-3.5">${formatMoneyBR(row.Preco_Venda)}</td>
+                        <td class="px-5 py-3.5 text-emerald-700 font-bold">${formatMoneyBR(row.Total_Venda)}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button class="btn-edit text-sky-700 hover:text-sky-900 font-bold mr-3" data-date="${dateStr}">
+                                <i class="fas fa-pen-to-square"></i> Editar
+                            </button>
+                            <button class="btn-del text-red-600 hover:text-red-800 font-bold" data-date="${dateStr}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                }
                 dom.recentTable.appendChild(tr);
 
                 // Card Mobile
                 const card = document.createElement('div');
                 card.className = "p-3 bg-stone-50/90 rounded-xl border border-stone-200/80 flex flex-col gap-2";
-                card.innerHTML = `
+                card.innerHTML = row.semOrdenha ? `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black text-stone-900">${dataFormatada}</span>
+                            <span class="text-[9px] bg-stone-200 text-stone-600 font-bold px-1.5 py-0.5 rounded">${diaSemana}</span>
+                        </div>
+                        <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg uppercase">Sem ordenha</span>
+                    </div>
+                    <p class="text-xs text-stone-600">${row.motivoSemOrdenha || row.Observacoes || ''}</p>
+                    <div class="flex justify-end gap-2 pt-1 border-t border-stone-200/40">
+                        <button class="btn-edit px-2.5 py-1 text-xs bg-sky-50 text-sky-800 rounded-lg font-bold flex items-center gap-1 border border-sky-100" data-date="${dateStr}">
+                            <i class="fas fa-pen-to-square text-[10px]"></i> Lançar
+                        </button>
+                        <button class="btn-del px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg font-bold flex items-center gap-1 border border-red-100" data-date="${dateStr}">
+                            <i class="fas fa-trash text-[10px]"></i> Excluir
+                        </button>
+                    </div>
+                ` : `
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-black text-stone-900">${dataFormatada}</span>
@@ -937,18 +1286,18 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             <span class="text-xs font-mono font-black text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-lg">
-                                ${row.Producao_Total.toFixed(1)} L
+                                ${formatLitersBR(row.Producao_Total, { minDecimals: 1, maxDecimals: 1 })}
                             </span>
                         </div>
                     </div>
                     <div class="flex items-center justify-between text-xs text-stone-600 pt-1 border-t border-stone-200/60 font-mono">
                         <div>
-                            <span class="text-sky-700 font-bold">M: ${row.Manha.toFixed(1)}L</span>
+                            <span class="text-sky-700 font-bold">M: ${formatLitersBR(row.Manha, { minDecimals: 1, maxDecimals: 1 })}</span>
                             <span class="text-stone-400 mx-1">•</span>
-                            <span class="text-amber-700 font-bold">T: ${row.Tarde ? row.Tarde.toFixed(1) + 'L' : '0L'}</span>
+                            <span class="text-amber-700 font-bold">T: ${formatLitersBR(row.Tarde || 0, { minDecimals: 1, maxDecimals: 1 })}</span>
                         </div>
                         <div class="font-bold text-emerald-700">
-                            R$ ${row.Total_Venda.toFixed(2)}
+                            ${formatMoneyBR(row.Total_Venda)}
                         </div>
                     </div>
                     <div class="flex justify-end gap-2 pt-1 border-t border-stone-200/40">
@@ -963,30 +1312,44 @@
                 dom.mobileList.appendChild(card);
             });
 
-            // Handlers de exclusão e edição
+            // Handlers de exclusão (com lixeira 30d) e edição
             document.querySelectorAll('.btn-del').forEach(btn => {
                 btn.onclick = async () => {
-                    if (confirm(`Tem certeza que deseja excluir o registro de ${btn.dataset.date}?`)) {
-                        await deleteDoc(doc(productionRef, btn.dataset.date));
-                        showToast("Registro excluído com sucesso!", "success");
+                    const record = data.find(d => d.dateIso === btn.dataset.date);
+                    const docKey = record?.docId || btn.dataset.date;
+                    if (confirm(`Mover o registro de ${formatDateBR(btn.dataset.date)} para a lixeira (restaurável por 30 dias)?`)) {
+                        if (record) {
+                            await moveToTrash(db, appId, {
+                                modulo: 'Leite',
+                                colecao: `artifacts/${appId}/public/data/production_records`,
+                                docId: docKey,
+                                resumo: `Leite ${formatDateBR(btn.dataset.date)} (${formatLitersBR(record.Producao_Total)})`,
+                                dados: {
+                                    Data: record.Data,
+                                    Manha: record.Manha,
+                                    Tarde: record.Tarde,
+                                    Producao_Total: record.Producao_Total,
+                                    Preco_Venda: record.Preco_Venda,
+                                    Total_Venda: record.Total_Venda,
+                                    Mes: record.Mes,
+                                    Ano: record.Ano,
+                                    semOrdenha: record.semOrdenha || false,
+                                    motivoSemOrdenha: record.motivoSemOrdenha || ''
+                                },
+                                user: auth.currentUser
+                            }, { collection, addDoc });
+                        }
+                        await deleteDoc(doc(productionRef, docKey));
+                        if (editingDocId === btn.dataset.date) exitEditMode(false);
+                        showToast("Registro movido para a lixeira (30 dias).", "success");
                     }
                 };
             });
 
             document.querySelectorAll('.btn-edit').forEach(btn => {
                 btn.onclick = () => {
-                    const record = data.find(d => d.Data.toISOString().split('T')[0] === btn.dataset.date);
-                    if (record) {
-                        dom.inputData.value = btn.dataset.date;
-                        dom.inputManha.value = record.Manha;
-                        dom.inputTarde.value = record.Tarde || "";
-                        dom.inputPreco.value = record.Preco_Venda;
-                        dom.formModeLabel.classList.remove('hidden');
-                        dom.formTitle.textContent = `Editando Coleta (${btn.dataset.date})`;
-                        dom.btnSalvarText.textContent = "Atualizar Registro";
-                        dom.inputManha.focus();
-                        window.scrollTo({ top: 150, behavior: 'smooth' });
-                    }
+                    const record = data.find(d => d.dateIso === btn.dataset.date);
+                    if (record) enterEditMode(record);
                 };
             });
         }
@@ -1057,13 +1420,13 @@
             if (lblMediaAno) lblMediaAno.textContent = `Média Diária ${anoAtual}`;
 
             // 1. Total Litros Ano
-            dom.cardTotal.textContent = totalProdAno.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + " L";
+            dom.cardTotal.textContent = formatLitersBR(totalProdAno, { maxDecimals: 1 });
             
-            // 2. Receita do Ano (Formatação com proteção contra overflow)
-            dom.cardReceita.textContent = totalRevAno.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            // 2. Receita do Ano (Formatação pt-BR)
+            dom.cardReceita.textContent = formatMoneyBR(totalRevAno);
 
-            // 3. Média Diária no Ano
-            dom.cardMedia.textContent = mediaDiariaAno.toFixed(1) + " L/dia";
+            // 3. Média Diária no Ano (por dia lançado)
+            dom.cardMedia.textContent = `${formatDecimalBR(mediaDiariaAno, 1)} L/dia`;
 
             // Variação % de Produção
             const badgeProd = document.getElementById('badgeCompProducao');
@@ -1073,9 +1436,9 @@
                     const sinal = diffPct >= 0 ? '+' : '';
                     const cor = diffPct >= 0 ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50';
                     const icone = diffPct >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down';
-                    badgeProd.innerHTML = `<span class="px-1.5 py-0.5 rounded ${cor} flex items-center gap-1"><i class="fas ${icone}"></i> ${sinal}${diffPct.toFixed(1)}% vs ${anoAnterior}</span>`;
+                    badgeProd.innerHTML = `<span class="px-1.5 py-0.5 rounded ${cor} flex items-center gap-1"><i class="fas ${icone}"></i> ${sinal}${formatDecimalBR(diffPct, 1)}% vs ${anoAnterior}</span>`;
                 } else {
-                    badgeProd.innerHTML = `<span class="text-stone-400">${diasProdAno} dias coletados</span>`;
+                    badgeProd.innerHTML = `<span class="text-stone-400">${diasProdAno} dias lançados</span>`;
                 }
             }
 
@@ -1087,23 +1450,23 @@
                     const sinal = diffPct >= 0 ? '+' : '';
                     const cor = diffPct >= 0 ? 'text-teal-700 bg-teal-50' : 'text-rose-700 bg-rose-50';
                     const icone = diffPct >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down';
-                    badgeRev.innerHTML = `<span class="px-1.5 py-0.5 rounded ${cor} flex items-center gap-1"><i class="fas ${icone}"></i> ${sinal}${diffPct.toFixed(1)}% vs ${anoAnterior}</span>`;
+                    badgeRev.innerHTML = `<span class="px-1.5 py-0.5 rounded ${cor} flex items-center gap-1"><i class="fas ${icone}"></i> ${sinal}${formatDecimalBR(diffPct, 1)}% vs ${anoAnterior}</span>`;
                 } else {
                     const precoMedio = totalProdAno > 0 ? (totalRevAno / totalProdAno) : 0;
-                    badgeRev.innerHTML = `<span class="text-stone-500 font-medium">Méd. ${precoMedio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/L</span>`;
+                    badgeRev.innerHTML = `<span class="text-stone-500 font-medium">Méd. ${formatMoneyBR(precoMedio)}/L</span>`;
                 }
             }
 
-            // Média Diária Sub-badge
+            // Média Diária Sub-badge (explicita dia lançado)
             const badgeMed = document.getElementById('badgeCompMedia');
             if (badgeMed) {
                 if (mediaDiariaAntPeriodo > 0) {
                     const diffMedia = mediaDiariaAno - mediaDiariaAntPeriodo;
                     const sinal = diffMedia >= 0 ? '+' : '';
                     const cor = diffMedia >= 0 ? 'text-sky-700 bg-sky-50' : 'text-rose-700 bg-rose-50';
-                    badgeMed.innerHTML = `<span class="px-1.5 py-0.5 rounded ${cor}">${sinal}${diffMedia.toFixed(1)} L/dia vs ${anoAnterior}</span>`;
+                    badgeMed.innerHTML = `<span class="px-1.5 py-0.5 rounded ${cor}">Dia lançado • ${sinal}${formatDecimalBR(diffMedia, 1)} vs ${anoAnterior}</span>`;
                 } else {
-                    badgeMed.innerHTML = `<span class="text-stone-400">Rendimento anual</span>`;
+                    badgeMed.innerHTML = `<span class="text-stone-400">Por dia lançado (${diasProdAno} dias)</span>`;
                 }
             }
 
@@ -1119,12 +1482,12 @@
                     
                     if (diffLitros >= 0) {
                         cardYoY.className = "text-base sm:text-xl lg:text-2xl font-black font-mono mt-1 text-emerald-700 truncate";
-                        cardYoY.textContent = `${sinalLitros}${Math.round(diffLitros).toLocaleString('pt-BR')} L`;
+                        cardYoY.textContent = `${sinalLitros}${formatLitersBR(Math.round(diffLitros), { maxDecimals: 0 })}`;
                     } else {
                         cardYoY.className = "text-base sm:text-xl lg:text-2xl font-black font-mono mt-1 text-rose-600 truncate";
-                        cardYoY.textContent = `${Math.round(diffLitros).toLocaleString('pt-BR')} L`;
+                        cardYoY.textContent = formatLitersBR(Math.round(diffLitros), { maxDecimals: 0 });
                     }
-                    subYoY.innerHTML = `<span><strong>${sinalPct}${diffPct.toFixed(1)}%</strong> vs ${anoAnterior} (${Math.round(totalProdAntPeriodo).toLocaleString('pt-BR')} L)</span>`;
+                    subYoY.innerHTML = `<span><strong>${sinalPct}${formatDecimalBR(diffPct, 1)}%</strong> vs ${anoAnterior} (${formatLitersBR(Math.round(totalProdAntPeriodo), { maxDecimals: 0 })})</span>`;
                 } else {
                     cardYoY.className = "text-base sm:text-xl lg:text-2xl font-black font-mono mt-1 text-stone-700 truncate";
                     cardYoY.textContent = "1º Ano";
@@ -1133,12 +1496,12 @@
             }
 
             updateYearlySummary(validData);
-            renderCharts(validData);
         }
 
         function updateYearlySummary(data) {
             const years = {};
             data.forEach(d => {
+                if (d.semOrdenha || (d.Producao_Total || 0) <= 0) return;
                 const year = d.Ano;
                 if (!years[year]) {
                     years[year] = { total: 0, revenue: 0, count: 0 };
@@ -1153,28 +1516,32 @@
 
             sortedYears.forEach(year => {
                 const stats = years[year];
-                const avg = stats.total / stats.count;
+                const avg = stats.count > 0 ? stats.total / stats.count : 0;
 
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-emerald-50/50 transition";
                 tr.innerHTML = `
                     <td class="px-5 py-3 font-bold text-stone-900">${year}</td>
-                    <td class="px-5 py-3 text-emerald-700 font-bold">${avg.toFixed(1)} L/dia</td>
-                    <td class="px-5 py-3">${stats.total.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L</td>
-                    <td class="px-5 py-3 text-teal-700 font-bold">${stats.revenue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+                    <td class="px-5 py-3 text-emerald-700 font-bold">${formatDecimalBR(avg, 1)} L/dia <span class="text-[10px] text-stone-400 font-normal">(${stats.count}d)</span></td>
+                    <td class="px-5 py-3">${formatLitersBR(stats.total, { maxDecimals: 1 })}</td>
+                    <td class="px-5 py-3 text-teal-700 font-bold">${formatMoneyBR(stats.revenue)}</td>
                 `;
                 dom.yearSummaryTable.appendChild(tr);
             });
         }
 
-        function renderCharts(data) {
-            Object.values(chartInstances).forEach(c => c.destroy());
+        function renderCharts(periodData, fullData = periodData) {
+            Object.values(chartInstances).forEach(c => {
+                if (c && typeof c.destroy === 'function') c.destroy();
+            });
+            chartInstances = {};
 
-            const labels = data.map(d => d.Data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
-            const values = data.map(d => d.Producao_Total);
-            const revenues = data.map(d => d.Total_Venda);
+            const chartPoints = (periodData || []).filter(d => !d.semOrdenha);
+            const labels = chartPoints.map(d => formatDayMonthBR(d.dateIso));
+            const values = chartPoints.map(d => d.Producao_Total);
+            const revenues = chartPoints.map(d => d.Total_Venda);
 
-            // 1. Linha Produção
+            // 1. Linha Produção (Período Filtrado)
             chartInstances.production = new Chart(document.getElementById('productionChart'), {
                 type: 'line',
                 data: {
@@ -1186,30 +1553,32 @@
                         backgroundColor: 'rgba(5, 150, 105, 0.1)',
                         fill: true,
                         tension: 0.3,
-                        pointRadius: 2
+                        pointRadius: 3
                     }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
             });
 
-            // 2. Faturamento Diário
+            // 2. Faturamento Diário (Período Filtrado)
             chartInstances.revenue = new Chart(document.getElementById('revenueChart'), {
                 type: 'bar',
                 data: {
                     labels,
                     datasets: [
-                        { label: 'Receita (R$)', data: revenues, backgroundColor: '#047857' },
+                        { label: 'Receita (R$)', data: revenues, backgroundColor: '#047857', borderRadius: 4 },
                     ]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
             });
 
-            // 3. Produção Mensal
+            // 3. Produção Mensal (Histórico Consolidado — seguro contra d.Mes ausente)
             const monthly = {};
-            data.forEach(d => {
-                const key = `${d.Ano}-${d.Mes.toString().padStart(2, '0')}`;
-                if (!monthly[key]) monthly[key] = 0;
-                monthly[key] += d.Producao_Total;
+            (fullData || []).forEach(d => {
+                if (d.semOrdenha || !d.Data) return;
+                const ano = d.Ano || d.Data.getFullYear();
+                const mes = d.Mes || (d.Data.getMonth() + 1);
+                const key = `${ano}-${String(mes).padStart(2, '0')}`;
+                monthly[key] = (monthly[key] || 0) + (d.Producao_Total || 0);
             });
 
             const sortedMonths = Object.keys(monthly).sort();
@@ -1223,9 +1592,9 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
             });
 
-            // 4. Proporção Manhã vs Tarde
-            const totalM = data.reduce((a, b) => a + b.Manha, 0);
-            const totalT = data.reduce((a, b) => a + (b.Tarde || 0), 0);
+            // 4. Proporção Manhã vs Tarde (Período Filtrado)
+            const totalM = chartPoints.reduce((a, b) => a + (b.Manha || 0), 0);
+            const totalT = chartPoints.reduce((a, b) => a + (b.Tarde || 0), 0);
 
             chartInstances.proportion = new Chart(document.getElementById('proportionChart'), {
                 type: 'doughnut',

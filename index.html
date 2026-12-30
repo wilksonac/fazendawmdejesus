@@ -261,10 +261,20 @@
                             <strong class="font-mono text-stone-800 font-bold" id="kpi-leite-mes">-- L</strong>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span class="text-stone-500 font-medium">Média Diária:</span>
+                            <span class="text-stone-500 font-medium">Média (dia lançado):</span>
                             <strong class="font-mono text-emerald-700 font-bold" id="kpi-leite-media">-- L/dia</strong>
                         </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-stone-500 font-medium">Média (calendário):</span>
+                            <strong class="font-mono text-stone-700 font-bold" id="kpi-leite-media-cal">-- L/dia</strong>
+                        </div>
                     </div>
+
+                    <!-- Alerta de dias faltantes no mês corrente -->
+                    <a id="kpi-leite-pendencia" href="leite_colaborativo.html" class="hidden mt-2.5 px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition">
+                        <i class="fas fa-triangle-exclamation text-amber-600 shrink-0"></i>
+                        <span id="kpi-leite-pendencia-txt" class="truncate">Pendência de lançamento</span>
+                    </a>
 
                     <a href="leite_colaborativo.html" class="mt-3 w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
                         <span>Ver Produção Completa</span>
@@ -306,12 +316,15 @@
                 </div>
 
                 <!-- CARD 3: DESPESAS DO MÊS -->
-                <div class="agro-card p-4 relative overflow-hidden flex flex-col justify-between border-l-4 border-l-amber-600 group">
-                    <div class="flex items-start justify-between">
-                        <div>
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 block">Despesas do Mês</span>
+                <div data-role-module="despesas" class="agro-card p-4 relative overflow-hidden flex flex-col justify-between border-l-4 border-l-amber-600 group">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Despesas do Mês</span>
+                                <span class="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full" id="kpi-despesas-periodo">Carregando...</span>
+                            </div>
                             <div class="flex items-baseline gap-1 mt-1">
-                                <span class="text-2xl sm:text-3xl font-black text-stone-900 font-mono" id="kpi-despesas-mes">R$ --</span>
+                                <span class="text-xl sm:text-2xl font-black text-stone-900 font-mono tabular-nums break-words leading-tight" id="kpi-despesas-mes">Carregando...</span>
                             </div>
                         </div>
                         <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shadow-sm">
@@ -322,16 +335,16 @@
                     <!-- Métricas de Apoio das Despesas -->
                     <div class="mt-3 pt-3 border-t border-stone-100 space-y-1.5 text-xs text-stone-600">
                         <div class="flex justify-between items-center">
-                            <span class="text-stone-500 font-medium">Registros no Mês:</span>
-                            <strong class="font-mono text-stone-800 font-bold" id="kpi-despesas-qtd">-- itens</strong>
+                            <span class="text-stone-500 font-medium">Registros no Período:</span>
+                            <strong class="font-mono text-stone-800 font-bold" id="kpi-despesas-qtd">-- lançamentos</strong>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span class="text-stone-500 font-medium">Status Conciliação:</span>
-                            <span class="font-mono font-bold text-amber-700" id="kpi-conciliacao-status">Atualizado</span>
+                            <span class="text-stone-500 font-medium">Última sincronização:</span>
+                            <span class="font-mono font-bold text-amber-700" id="kpi-despesas-sync">--:--</span>
                         </div>
                     </div>
 
-                    <a href="despesas.html" class="mt-3 w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
+                    <a id="link-ver-despesas" href="despesas.html#despesas" class="mt-3 w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
                         <span>Ver Despesas</span>
                         <i class="fas fa-arrow-right text-[10px]"></i>
                     </a>
@@ -410,7 +423,7 @@
                 </a>
 
                 <!-- 3. Despesas & Extrato -->
-                <a href="despesas.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-amber-600 hover:shadow-md transition">
+                <a data-role-module="despesas" href="despesas.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-amber-600 hover:shadow-md transition">
                     <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-xl shadow-inner">
                         <i class="fas fa-receipt"></i>
                     </div>
@@ -421,7 +434,7 @@
                 </a>
 
                 <!-- 4. Venda de Ovos & Fidelidade -->
-                <a href="venda_ovos.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-amber-600 hover:shadow-md transition">
+                <a data-role-module="ovos" href="venda_ovos.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-amber-600 hover:shadow-md transition">
                     <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-xl shadow-inner">
                         <i class="fas fa-egg"></i>
                     </div>
@@ -432,7 +445,7 @@
                 </a>
 
                 <!-- 5. Gestão Financeira Integrada -->
-                <a href="financeiro.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-emerald-600 hover:shadow-md transition">
+                <a data-role-module="financeiro" href="financeiro.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-emerald-600 hover:shadow-md transition">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-inner">
                         <i class="fas fa-scale-balanced"></i>
                     </div>
@@ -452,6 +465,28 @@
                         <p class="text-[11px] text-stone-500 mt-0.5">Rotinas diárias e calendário sanitário</p>
                     </div>
                 </a>
+
+                <!-- 7. Caixa de Pendências & Fechamento Mensal -->
+                <a data-role-module="pendencias" href="pendencias.html" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-amber-600 hover:shadow-md transition">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-xl shadow-inner">
+                        <i class="fas fa-inbox"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm text-stone-800 leading-tight">Caixa de Pendências</h3>
+                        <p class="text-[11px] text-stone-500 mt-0.5">Pendências, relatório e fechamento mensal</p>
+                    </div>
+                </a>
+
+                <!-- 8. Lixeira & Auditoria (30 dias — somente sócios) -->
+                <button data-role-module="lixeira" type="button" onclick="abrirModalLixeira()" class="agro-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-stone-500 hover:shadow-md transition">
+                    <div class="w-12 h-12 rounded-2xl bg-stone-100 text-stone-700 flex items-center justify-center text-xl shadow-inner">
+                        <i class="fas fa-trash-arrow-up"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm text-stone-800 leading-tight">Lixeira & Auditoria</h3>
+                        <p class="text-[11px] text-stone-500 mt-0.5">Restaurar itens excluídos (30 dias)</p>
+                    </div>
+                </button>
 
             </div>
         </section>
@@ -495,7 +530,7 @@
             </a>
 
             <!-- Item: Finanças -->
-            <a href="despesas.html" class="flex flex-col items-center justify-center w-14 py-1 text-stone-500 hover:text-emerald-800 font-medium transition">
+            <a data-role-module="despesas" href="despesas.html" class="flex flex-col items-center justify-center w-14 py-1 text-stone-500 hover:text-emerald-800 font-medium transition">
                 <div class="w-9 h-9 rounded-xl flex items-center justify-center text-base">
                     <i class="fas fa-receipt"></i>
                 </div>
@@ -504,6 +539,26 @@
 
         </div>
     </nav>
+
+    <!-- MODAL LIXEIRA & AUDITORIA (30 DIAS) -->
+    <div id="modal-lixeira-auditoria" class="hidden fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="agro-card bg-white w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between pb-2 border-b border-stone-100">
+                <div>
+                    <h3 class="font-extrabold text-sm text-stone-900 flex items-center gap-2">
+                        <i class="fas fa-trash-arrow-up text-emerald-700"></i> Lixeira & Desfazer (30 dias)
+                    </h3>
+                    <p class="text-[11px] text-stone-500">Restaure exclusões recentes com trilha de auditoria.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-lixeira-auditoria').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="lista-lixeira-auditoria" class="space-y-2 text-xs">
+                <p class="text-center text-stone-400 py-6">Carregando lixeira...</p>
+            </div>
+        </div>
+    </div>
 
     <!-- 📝 MODAL DE LANÇAMENTO RÁPIDO DE LEITE (DIRETO NA HOME) -->
     <div id="modal-leite-rapido" class="hidden fixed inset-0 z-50 bg-stone-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -583,6 +638,8 @@
             doc, 
             getDoc, 
             getDocs, 
+            setDoc,
+            updateDoc,
             addDoc, 
             query, 
             where, 
@@ -590,6 +647,36 @@
             limit, 
             onSnapshot 
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        import {
+            normalizeDespesa,
+            summarizeDespesasForMonth,
+            formatCurrencyBRL,
+            formatSyncTime,
+            formatDateBR
+        } from "./finance-utils.js";
+        import {
+            toLocalIsoDate,
+            formatDayMonthBR,
+            getMonthRangeIso,
+            formatMoneyBR,
+            formatDecimalBR,
+            formatLitersBR,
+            normalizePriceHistory,
+            resolveEffectiveMilkPrice,
+            normalizeMilkEntry,
+            findDuplicateMilkRecord,
+            formatDuplicateConfirmMessage,
+            findMissingMilkDays,
+            calculateMilkAverages
+        } from "./milk-utils.js";
+        import {
+            canAccessModule,
+            fetchUserRole,
+            summarizeSupplies,
+            isTrashRestorable,
+            restoreFromTrash
+        } from "./core-platform.js";
 
         // --- 1. CONFIGURAÇÕES DOS PROJETOS FIREBASE ---
         const mainFirebaseConfig = window.globalFirebaseConfig;
@@ -613,9 +700,18 @@
         const authAnimais = getAuth(appAnimais);
 
         let currentUser = null;
+        window.userRole = null;
+
+        function aplicarVisibilidadePorPapel(role) {
+            document.querySelectorAll('[data-role-module]').forEach(el => {
+                const mod = el.getAttribute('data-role-module');
+                if (canAccessModule(role, mod)) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+        }
 
         // --- 2. GESTÃO DE AUTENTICAÇÃO UNIFICADA GOOGLE ---
-        onAuthStateChanged(authMain, (user) => {
+        onAuthStateChanged(authMain, async (user) => {
             currentUser = user;
             const btnLogin = document.getElementById('btn-login-google');
             const userProfile = document.getElementById('user-profile');
@@ -623,7 +719,7 @@
             const userName = document.getElementById('user-name');
             const txtSaudacao = document.getElementById('txt-saudacao');
 
-            if (user) {
+            if (user && !user.isAnonymous) {
                 if (btnLogin) btnLogin.classList.add('hidden');
                 if (userProfile) userProfile.classList.remove('hidden');
                 if (userAvatar) userAvatar.src = user.photoURL || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
@@ -632,10 +728,19 @@
                 const hora = new Date().getHours();
                 const saudacaoTempo = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
                 if (txtSaudacao) txtSaudacao.textContent = `${saudacaoTempo}, ${user.displayName ? user.displayName.split(' ')[0] : 'Produtor'}!`;
-                
+
+                const appId = mainFirebaseConfig.projectId || 'fazendawm-83f34';
+                window.userRole = await fetchUserRole(dbMain, appId, user, { doc, getDoc });
+                aplicarVisibilidadePorPapel(window.userRole);
+
+                // Autentica no banco de animais somente após login Google válido
+                await signInAnonymously(authAnimais).catch(e => console.warn("Animais Auth:", e));
+
                 // Carrega todos os dados apenas se autenticado
                 carregarCockpitCompleto();
             } else {
+                window.userRole = null;
+                aplicarVisibilidadePorPapel(null);
                 if (btnLogin) btnLogin.classList.remove('hidden');
                 if (userProfile) userProfile.classList.add('hidden');
                 if (txtSaudacao) txtSaudacao.textContent = 'Olá, Fazenda WM de Jesus!';
@@ -644,19 +749,22 @@
                 document.getElementById('kpi-leite-hoje').textContent = '--';
                 document.getElementById('kpi-leite-mes').textContent = 'Bloqueado';
                 document.getElementById('kpi-leite-media').textContent = 'Faça login';
+                const elMedCal = document.getElementById('kpi-leite-media-cal');
+                if (elMedCal) elMedCal.textContent = '--';
+                const elPend = document.getElementById('kpi-leite-pendencia');
+                if (elPend) elPend.classList.add('hidden');
                 document.getElementById('kpi-vacas-lactacao').textContent = '--';
                 document.getElementById('kpi-vacas-pct').textContent = 'Faça login';
                 document.getElementById('kpi-total-rebanho').textContent = '--';
-                document.getElementById('kpi-despesas-mes').textContent = 'R$ --';
+                document.getElementById('kpi-despesas-mes').textContent = 'Bloqueado';
                 document.getElementById('kpi-despesas-qtd').textContent = 'Faça login';
+                document.getElementById('kpi-despesas-periodo').textContent = '--';
+                document.getElementById('kpi-despesas-sync').textContent = '--:--';
                 document.getElementById('kpi-insumos-total').textContent = '--';
                 document.getElementById('kpi-insumos-criticos').textContent = 'Faça login';
                 document.getElementById('kpi-insumos-variaveis').textContent = 'Faça login';
             }
         });
-
-        // Autentica anonimamente no banco de animais para leitura rápida
-        signInAnonymously(authAnimais).catch(e => console.warn("Animais Auth:", e));
 
         window.fazerLoginGoogle = async () => {
             try {
@@ -738,6 +846,10 @@
             }
         };
 
+        let homeLeiteCache = [];
+        let homePriceHistory = normalizePriceHistory();
+        let homeLegacyPrice = null;
+
         // KPI 1: Produção de Leite
         async function carregarKpiLeite() {
             try {
@@ -745,78 +857,49 @@
                 const colRef = collection(dbMain, `artifacts/${appId}/public/data/production_records`);
                 
                 const snap = await getDocs(colRef);
-                let registros = [];
+                const registros = [];
                 snap.forEach(d => {
-                    const raw = d.data();
-                    let dt = null;
-                    if (raw.Data && raw.Data.toDate) dt = raw.Data.toDate();
-                    else if (raw.Data && typeof raw.Data === 'string') {
-                        if (raw.Data.match(/^\d{4}-\d{2}-\d{2}$/)) dt = new Date(raw.Data + 'T00:00:00');
-                        else {
-                            const p = raw.Data.split('/');
-                            if (p.length === 3) dt = new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]));
-                        }
-                    } else if (raw.date) dt = new Date(raw.date + 'T00:00:00');
-                    else if (d.id && d.id.match(/^\d{4}-\d{2}-\d{2}$/)) dt = new Date(d.id + 'T00:00:00');
-                    
-                    if (!dt || isNaN(dt.getTime())) dt = new Date();
-
-                    const manha = Number(raw.Manha !== undefined ? raw.Manha : (raw.morningLiters || 0));
-                    const tarde = Number(raw.Tarde !== undefined ? raw.Tarde : (raw.afternoonLiters || 0));
-                    const total = Number(raw.Producao_Total !== undefined ? raw.Producao_Total : (raw.totalLiters || (manha + tarde)));
-
-                    registros.push({
-                        Data: dt,
-                        Manha: manha,
-                        Tarde: tarde,
-                        Total: total
-                    });
+                    registros.push(normalizeMilkEntry(d.id, d.data()));
                 });
-
-                if (registros.length === 0) {
-                    document.getElementById('kpi-leite-hoje').textContent = '0.00';
-                    document.getElementById('kpi-leite-mes').textContent = '0 L';
-                    document.getElementById('kpi-leite-media').textContent = '0 L/dia';
-                    return;
-                }
-
-                registros.sort((a, b) => b.Data - a.Data);
+                homeLeiteCache = registros;
 
                 const agora = new Date();
+                const hojeIso = toLocalIsoDate(agora);
                 const hojeAno = agora.getFullYear();
                 const hojeMes = agora.getMonth();
-                const hojeDia = agora.getDate();
 
-                let leiteHoje = 0;
-                let leiteMes = 0;
-                let diasComProducaoMes = 0;
+                const registroHoje = registros.find(r => r.dateIso === hojeIso && !r.semOrdenha);
+                const leiteHoje = registroHoje ? registroHoje.Producao_Total : 0;
 
-                // Encontra registro estritamente da data de hoje (fuso local)
-                const registroHoje = registros.find(r => {
-                    return r.Data.getFullYear() === hojeAno &&
-                           r.Data.getMonth() === hojeMes &&
-                           r.Data.getDate() === hojeDia;
-                });
+                const rangeMes = getMonthRangeIso(hojeAno, hojeMes);
+                const statsMes = calculateMilkAverages(registros, rangeMes.startIso, rangeMes.endIso, agora);
+                const missing = findMissingMilkDays(registros, hojeAno, hojeMes, agora);
 
-                if (registroHoje) {
-                    leiteHoje = Number(registroHoje.Total !== undefined ? registroHoje.Total : (registroHoje.Manha + registroHoje.Tarde)) || 0;
-                } else {
-                    leiteHoje = 0; // Se não registrou nada hoje, é exatamente 0.00
+                document.getElementById('kpi-leite-hoje').textContent = formatDecimalBR(leiteHoje, 1);
+                document.getElementById('kpi-leite-mes').textContent = formatLitersBR(Math.round(statsMes.totalLitros), { maxDecimals: 0 });
+                document.getElementById('kpi-leite-media').textContent = `${formatDecimalBR(statsMes.mediaDiaLancado, 1)} L/dia`;
+
+                const elMedCal = document.getElementById('kpi-leite-media-cal');
+                if (elMedCal) {
+                    elMedCal.textContent = `${formatDecimalBR(statsMes.mediaDiaCalendario, 1)} L/dia`;
                 }
 
-                registros.forEach(r => {
-                    if (r.Data.getMonth() === hojeMes && r.Data.getFullYear() === hojeAno) {
-                        const tot = Number(r.Total !== undefined ? r.Total : (r.Manha + r.Tarde)) || 0;
-                        leiteMes += tot;
-                        if (tot > 0) diasComProducaoMes++;
+                const elPend = document.getElementById('kpi-leite-pendencia');
+                const elPendTxt = document.getElementById('kpi-leite-pendencia-txt');
+                if (elPend && elPendTxt) {
+                    if (missing.count > 0) {
+                        elPend.classList.remove('hidden');
+                        if (missing.yesterdayMissing) {
+                            elPendTxt.textContent = missing.count === 1
+                                ? `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado`
+                                : `Leite de ${formatDayMonthBR(missing.yesterdayIso)} não lançado (+${missing.count - 1}d)`;
+                        } else {
+                            elPendTxt.textContent = `${missing.count} ${missing.count === 1 ? 'dia sem lançamento' : 'dias sem lançamento'} no mês`;
+                        }
+                    } else {
+                        elPend.classList.add('hidden');
                     }
-                });
-
-                const mediaMes = diasComProducaoMes > 0 ? (leiteMes / diasComProducaoMes) : 0;
-
-                document.getElementById('kpi-leite-hoje').textContent = leiteHoje.toFixed(2);
-                document.getElementById('kpi-leite-mes').textContent = `${Math.round(leiteMes).toLocaleString('pt-BR')} L`;
-                document.getElementById('kpi-leite-media').textContent = `${mediaMes.toFixed(1)} L/dia`;
+                }
 
             } catch (err) {
                 console.error("Erro KPI Leite:", err);
@@ -854,130 +937,151 @@
             }
         }
 
-        // KPI 3: Despesas do Mês Atual
+        // KPI 3: Despesas do Mês Atual (mesmo parser e filtro ano+mês do módulo Despesas)
         async function carregarKpiDespesas() {
             try {
                 const snap = await getDocs(collection(dbMain, 'despesas'));
-                const mesAtual = new Date().getMonth();
-                const anoAtual = new Date().getFullYear();
+                const agora = new Date();
+                const mesAtual = agora.getMonth();
+                const anoAtual = agora.getFullYear();
 
-                let totalDespesasMes = 0;
-                let qtdDespesasMes = 0;
-                let despesas = [];
-
+                const despesas = [];
                 snap.forEach(docSnap => {
-                    const data = docSnap.data();
-                    let dataItem = null;
-
-                    if (data.Data && data.Data.toDate) {
-                        dataItem = data.Data.toDate();
-                    } else if (data.Timestamp && data.Timestamp.toDate) {
-                        dataItem = data.Timestamp.toDate();
-                    } else if (typeof data.Data === 'string') {
-                        const partes = data.Data.split('/');
-                        if (partes.length === 3) {
-                            dataItem = new Date(Number(partes[2]), Number(partes[1]) - 1, Number(partes[0]));
-                        } else if (data.Data.match(/^\d{4}-\d{2}-\d{2}$/)) {
-                            dataItem = new Date(data.Data + 'T00:00:00');
-                        }
-                    } else if (data.date) {
-                        dataItem = new Date(data.date + 'T00:00:00');
-                    }
-
-                    if (!dataItem || isNaN(dataItem.getTime())) dataItem = new Date();
-
-                    let valor = 0;
-                    if (typeof data.Total === 'number') valor = data.Total;
-                    else if (typeof data.Total === 'string') valor = parseFloat(data.Total.replace('R$', '').trim().replace(/\./g, '').replace(',', '.')) || 0;
-                    else if (typeof data.valor === 'number') valor = data.valor;
-                    else if (typeof data.amount === 'number') valor = data.amount;
-
-                    despesas.push({ Data: dataItem, Valor: valor });
+                    despesas.push(normalizeDespesa(docSnap.id, docSnap.data()));
                 });
 
-                despesas.forEach(d => {
-                    if (d.Data.getMonth() === mesAtual && d.Data.getFullYear() === anoAtual) {
-                        totalDespesasMes += d.Valor;
-                        qtdDespesasMes++;
-                    }
-                });
+                const resumo = summarizeDespesasForMonth(despesas, anoAtual, mesAtual);
 
-                // Se o mês atual não tiver lançamentos, busca o acumulado do mês mais recente
-                if (totalDespesasMes === 0 && despesas.length > 0) {
-                    despesas.sort((a, b) => b.Data - a.Data);
-                    const ultMes = despesas[0].Data.getMonth();
-                    const ultAno = despesas[0].Data.getFullYear();
-                    despesas.forEach(d => {
-                        if (d.Data.getMonth() === ultMes && d.Data.getFullYear() === ultAno) {
-                            totalDespesasMes += d.Valor;
-                            qtdDespesasMes++;
-                        }
-                    });
+                document.getElementById('kpi-despesas-mes').textContent = formatCurrencyBRL(resumo.total);
+                document.getElementById('kpi-despesas-qtd').textContent = `${resumo.count} ${resumo.count === 1 ? 'lançamento' : 'lançamentos'}`;
+                document.getElementById('kpi-despesas-periodo').textContent = resumo.periodLabel;
+                document.getElementById('kpi-despesas-sync').textContent = `Hoje ${formatSyncTime(new Date())}`;
+
+                const linkVer = document.getElementById('link-ver-despesas');
+                if (linkVer) {
+                    linkVer.href = `despesas.html?ano=${anoAtual}&mes=${mesAtual}#despesas`;
                 }
-
-                document.getElementById('kpi-despesas-mes').textContent = formatMoneyBRL(totalDespesasMes);
-                document.getElementById('kpi-despesas-qtd').textContent = `${qtdDespesasMes} lançamentos`;
 
             } catch (err) {
                 console.error("Erro KPI Despesas:", err);
+                document.getElementById('kpi-despesas-sync').textContent = 'Erro ao sincronizar';
             }
         }
 
-        // KPI 4: Insumos e Estoque da Fazenda
+        // KPI 4: Insumos e Estoque da Fazenda (mesmo cálculo do Checklist: permanentes + variáveis + mínimo próprio)
         async function carregarKpiChecklist() {
             try {
                 const appId = mainFirebaseConfig.projectId || "fazendawm-83f34";
                 const snap = await getDocs(collection(dbMain, `artifacts/${appId}/public/data/checklist_insumos`));
                 
-                let criticos = 0;
-                let variaveis = 0;
-                let total = 0;
+                const itens = [];
+                snap.forEach(docSnap => itens.push({ id: docSnap.id, ...docSnap.data() }));
+                const resumo = summarizeSupplies(itens, new Date());
 
-                snap.forEach(docSnap => {
-                    const data = docSnap.data();
-                    total++;
-                    const qtd = Number(data.quantidade || 0);
-                    const cat = data.categoria || 'permanente';
-
-                    if (cat === 'variavel') {
-                        variaveis++;
-                    } else {
-                        if (qtd <= 2) criticos++;
-                    }
-                });
-
-                document.getElementById('kpi-insumos-total').textContent = total;
-                document.getElementById('kpi-insumos-criticos').innerHTML = `<i class="fas fa-triangle-exclamation text-[11px] text-rose-500"></i> ${criticos} ${criticos === 1 ? 'crítico' : 'críticos'}`;
-                document.getElementById('kpi-insumos-variaveis').textContent = `${variaveis} ${variaveis === 1 ? 'variável' : 'variáveis'}`;
+                document.getElementById('kpi-insumos-total').textContent = resumo.total;
+                document.getElementById('kpi-insumos-criticos').innerHTML = `<i class="fas fa-triangle-exclamation text-[11px] text-rose-500"></i> ${resumo.criticos} ${resumo.criticos === 1 ? 'crítico' : 'críticos'}`;
+                document.getElementById('kpi-insumos-variaveis').textContent = `${resumo.variaveis} ${resumo.variaveis === 1 ? 'variável' : 'variáveis'}`;
 
             } catch (err) {
                 console.error("Erro KPI Checklist:", err);
-                document.getElementById('kpi-insumos-total').textContent = '0';
-                document.getElementById('kpi-insumos-criticos').textContent = '0 críticos';
-                document.getElementById('kpi-insumos-variaveis').textContent = '0 variáveis';
+                document.getElementById('kpi-insumos-total').textContent = 'Erro';
+                document.getElementById('kpi-insumos-criticos').textContent = 'Falha ao ler';
+                document.getElementById('kpi-insumos-variaveis').textContent = '--';
             }
         }
 
+        // --- LIXEIRA & AUDITORIA (30 DIAS) ---
+        window.abrirModalLixeira = async () => {
+            if (!canAccessModule(window.userRole, 'lixeira')) {
+                return showToast("Acesso restrito ao perfil sócio/dono.", "error");
+            }
+            const modal = document.getElementById('modal-lixeira-auditoria');
+            const lista = document.getElementById('lista-lixeira-auditoria');
+            modal.classList.remove('hidden');
+            lista.innerHTML = '<p class="text-center text-stone-400 py-6">Carregando itens na lixeira...</p>';
+
+            try {
+                const appId = mainFirebaseConfig.projectId || "fazendawm-83f34";
+                const snap = await getDocs(collection(dbMain, `artifacts/${appId}/public/data/audit_trash`));
+                const itens = [];
+                snap.forEach(d => {
+                    const item = { id: d.id, ...d.data() };
+                    if (isTrashRestorable(item, new Date())) itens.push(item);
+                });
+                itens.sort((a, b) => String(b.excluido_em || '').localeCompare(String(a.excluido_em || '')));
+                window._lixeiraCache = itens;
+
+                if (itens.length === 0) {
+                    lista.innerHTML = '<p class="text-center text-stone-400 py-6">Lixeira vazia nos últimos 30 dias.</p>';
+                    return;
+                }
+
+                lista.innerHTML = itens.map(i => `
+                    <div class="p-3 bg-stone-50 border border-stone-200 rounded-xl flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[9px] font-black uppercase bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded">${i.modulo}</span>
+                            <p class="font-bold text-stone-900 truncate mt-0.5">${i.resumo}</p>
+                            <p class="text-[10px] text-stone-500">Excluído por ${i.excluido_por} em ${new Date(i.excluido_em).toLocaleString('pt-BR')}</p>
+                        </div>
+                        <button type="button" onclick="restaurarItemLixeira('${i.id}')" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold rounded-lg text-xs shrink-0">
+                            Restaurar
+                        </button>
+                    </div>
+                `).join('');
+            } catch (err) {
+                lista.innerHTML = `<p class="text-center text-rose-600 py-4">Erro ao carregar lixeira: ${err.message}</p>`;
+            }
+        };
+
+        window.restaurarItemLixeira = async (trashId) => {
+            const item = (window._lixeiraCache || []).find(i => i.id === trashId);
+            if (!item) return;
+            try {
+                const appId = mainFirebaseConfig.projectId || "fazendawm-83f34";
+                await restoreFromTrash(dbMain, appId, item, currentUser, { doc, setDoc, updateDoc });
+                showToast("Item restaurado com sucesso!", "success");
+                abrirModalLixeira();
+                carregarCockpitCompleto();
+            } catch (err) {
+                showToast("Erro ao restaurar: " + err.message, "error");
+            }
+        };
+
         // --- 6. MODAL DE LANÇAMENTO RÁPIDO DE LEITE ---
+        function atualizarPrecoRapidoPorData(dateIso) {
+            const inputPreco = document.getElementById('input-rapido-preco');
+            const resolved = resolveEffectiveMilkPrice(dateIso, homePriceHistory, homeLegacyPrice);
+            if (inputPreco) inputPreco.value = resolved.price.toFixed(2);
+        }
+
+        const inputRapidoDataEl = document.getElementById('input-rapido-data');
+        if (inputRapidoDataEl) {
+            inputRapidoDataEl.addEventListener('change', (e) => {
+                atualizarPrecoRapidoPorData(e.target.value);
+            });
+        }
+
         window.abrirModalLeiteRapido = async () => {
             const modal = document.getElementById('modal-leite-rapido');
             const inputData = document.getElementById('input-rapido-data');
-            const inputPreco = document.getElementById('input-rapido-preco');
-            
-            inputData.value = new Date().toISOString().split('T')[0];
+            const hojeIso = toLocalIsoDate(new Date());
+            inputData.value = hojeIso;
             
             try {
                 const appId = mainFirebaseConfig.projectId;
                 const docSnap = await getDoc(doc(dbMain, `artifacts/${appId}/public/config_geral`));
-                if (docSnap.exists() && docSnap.data().defaultMilkPrice) {
-                    inputPreco.value = docSnap.data().defaultMilkPrice;
+                if (docSnap.exists()) {
+                    const cfg = docSnap.data();
+                    homeLegacyPrice = cfg.defaultMilkPrice ?? null;
+                    homePriceHistory = normalizePriceHistory(cfg.milkPriceHistory, homeLegacyPrice);
                 } else {
-                    inputPreco.value = "2.50";
+                    homePriceHistory = normalizePriceHistory();
                 }
             } catch (e) {
-                inputPreco.value = "2.50";
+                homePriceHistory = normalizePriceHistory();
             }
 
+            atualizarPrecoRapidoPorData(hojeIso);
             modal.classList.remove('hidden');
         };
 
@@ -987,15 +1091,23 @@
 
         window.salvarLeiteRapido = async (e) => {
             e.preventDefault();
+            const dateVal = document.getElementById('input-rapido-data').value;
+            const existing = findDuplicateMilkRecord(homeLeiteCache, dateVal);
+            if (existing) {
+                if (!confirm(formatDuplicateConfirmMessage(existing))) {
+                    return;
+                }
+            }
+
             const btn = document.getElementById('btn-submit-rapido');
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
 
             try {
-                const dateVal = document.getElementById('input-rapido-data').value;
                 const manha = parseFloat(document.getElementById('input-rapido-manha').value) || 0;
                 const tarde = parseFloat(document.getElementById('input-rapido-tarde').value) || 0;
-                const preco = parseFloat(document.getElementById('input-rapido-preco').value) || 2.50;
+                const resolved = resolveEffectiveMilkPrice(dateVal, homePriceHistory, homeLegacyPrice);
+                const preco = parseFloat(document.getElementById('input-rapido-preco').value) || resolved.price;
 
                 const [ano, mes, dia] = dateVal.split('-').map(Number);
                 const dataObj = new Date(ano, mes - 1, dia, 12, 0, 0);
@@ -1007,16 +1119,24 @@
                     Data: dataObj,
                     Manha: manha,
                     Tarde: tarde,
+                    Producao_Total: total,
                     Total: total,
+                    Preco_Venda: preco,
                     PrecoLitro: preco,
+                    Total_Venda: receita,
+                    Total_Laticinio: receita,
                     Receita: receita,
-                    createdAt: new Date(),
-                    origem: 'Cockpit Home Mobile'
+                    Mes: mes,
+                    Ano: ano,
+                    Joza: 0,
+                    semOrdenha: false,
+                    motivoSemOrdenha: "",
+                    Observacoes: "Inserido via Cockpit Home Mobile"
                 };
 
                 const appId = mainFirebaseConfig.projectId;
                 const colRef = collection(dbMain, `artifacts/${appId}/public/data/production_records`);
-                await addDoc(colRef, payload);
+                await setDoc(doc(colRef, dateVal), payload);
 
                 showToast("Produção de leite salva com sucesso!", "success");
                 fecharModalLeiteRapido();

@@ -265,13 +265,20 @@
                 <div class="grid grid-cols-2 gap-3 pt-1">
                     <div class="bg-white/10 p-3 rounded-xl border border-white/10">
                         <span class="text-[10px] text-emerald-200 uppercase font-bold block">🥛 Faturamento Leite</span>
-                        <span id="card-fat-leite" class="font-black text-sm font-mono">R$ 0,00</span>
+                        <span id="card-fat-leite" class="font-black text-sm font-mono block">R$ 0,00</span>
+                        <span id="card-litros-leite" class="text-[10px] text-emerald-100/80 font-mono">0 L</span>
                     </div>
                     <div class="bg-white/10 p-3 rounded-xl border border-white/10">
                         <span class="text-[10px] text-emerald-200 uppercase font-bold block">💰 Custos Operacionais</span>
-                        <span id="card-total-custos" class="font-black text-sm font-mono">R$ 0,00</span>
+                        <span id="card-total-custos" class="font-black text-sm font-mono block">R$ 0,00</span>
+                        <span id="card-qtd-custos" class="text-[10px] text-emerald-100/80 font-mono">0 lançamentos</span>
                     </div>
                 </div>
+            </div>
+
+            <!-- Aviso de Origens Não Consolidadas (Balanço) -->
+            <div id="alerta-origens-balanco" class="hidden agro-card p-3.5 bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+                <!-- Preenchido via JS -->
             </div>
 
             <!-- Gráficos Responsivos de Desempenho -->
@@ -310,8 +317,12 @@
             <div class="agro-card p-4 space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b border-stone-100">
                     <h3 class="text-xs font-extrabold text-stone-800 flex items-center gap-2">
-                        <i class="fas fa-plus-circle text-emerald-700"></i> Lançar Nova Receita (Gado, Queijo, Serviços)
+                        <i class="fas fa-plus-circle text-emerald-700"></i> Lançar Nova Receita Avulsa (Queijo, Serviços, Outros)
                     </h3>
+                </div>
+                <div class="p-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl text-[11px] text-emerald-900 flex items-start gap-2">
+                    <i class="fas fa-circle-info text-emerald-700 mt-0.5"></i>
+                    <span><strong>Leite</strong> e <strong>Ovos</strong> são integrados automaticamente a partir de seus módulos de origem — não lance manualmente aqui para evitar duplicidade.</span>
                 </div>
                 <form id="formReceita" class="space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -322,7 +333,6 @@
                         <div>
                             <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">Categoria *</label>
                             <select id="rec-categoria" required class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-bold text-stone-800 focus:outline-none">
-                                <option value="Venda de Animais / Gado">Venda de Animais / Gado</option>
                                 <option value="Venda de Queijo / Derivados">Venda de Queijo / Derivados</option>
                                 <option value="Serviços / Aluguel">Serviços / Aluguel de Pasto</option>
                                 <option value="Venda de Esterco / Insumos">Venda de Esterco / Insumos</option>
@@ -378,39 +388,85 @@
                     </button>
                 </div>
 
+                <div id="dre-alerta-origens" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1.5">
+                    <!-- Preenchido dinamicamente quando houver origens não consolidadas -->
+                </div>
+
                 <!-- Tabela Estruturada DRE -->
                 <div class="space-y-3 text-xs">
                     <!-- 1. RECEITA OPERACIONAL BRUTA -->
-                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
+                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2.5">
                         <div class="flex justify-between items-center font-black text-emerald-900 text-sm">
                             <span class="flex items-center gap-1.5"><i class="fas fa-plus text-emerald-600 text-xs"></i> 1. RECEITA OPERACIONAL BRUTA</span>
                             <span id="dre-rec-bruta" class="font-mono text-base">R$ 0,00</span>
                         </div>
-                        <div class="pl-4 space-y-1 text-stone-600 font-medium">
-                            <div class="flex justify-between">
-                                <span>(+) Faturamento da Produção de Leite:</span>
-                                <strong id="dre-rec-leite" class="font-mono text-stone-800">R$ 0,00</strong>
+                        <div class="pl-3 space-y-2 text-stone-700 font-medium">
+                            <div class="flex items-start justify-between gap-2 border-b border-emerald-100 pb-1.5">
+                                <div class="space-y-0.5">
+                                    <span class="block">(+) Faturamento da Produção de Leite</span>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded uppercase">Origem: Leite Colaborativo</span>
+                                        <span id="dre-leite-detalhe" class="text-[10px] text-stone-500 font-mono">0 L</span>
+                                        <a href="leite_colaborativo.html" class="text-[10px] font-bold text-emerald-800 hover:underline inline-flex items-center gap-1">
+                                            Abrir origem <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                                <strong id="dre-rec-leite" class="font-mono text-stone-900 whitespace-nowrap">R$ 0,00</strong>
                             </div>
-                            <div class="flex justify-between">
-                                <span>(+) Venda de Animais / Gado:</span>
-                                <strong id="dre-rec-animais" class="font-mono text-stone-800">R$ 0,00</strong>
+
+                            <div class="flex items-start justify-between gap-2 border-b border-emerald-100 pb-1.5">
+                                <div class="space-y-0.5">
+                                    <span class="block">(+) Venda de Animais / Gado</span>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[9px] bg-sky-100 text-sky-800 font-bold px-1.5 py-0.5 rounded uppercase">Origem: Rebanho</span>
+                                        <span id="dre-gado-status" class="text-[10px] text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-semibold">Venda de gado não consolidada</span>
+                                        <a href="registro_animais.html" class="text-[10px] font-bold text-sky-800 hover:underline inline-flex items-center gap-1">
+                                            Abrir origem <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                                <strong id="dre-rec-animais" class="font-mono text-stone-900 whitespace-nowrap">R$ 0,00</strong>
                             </div>
-                            <div class="flex justify-between">
-                                <span>(+) Venda de Ovos Caipiras:</span>
-                                <strong id="dre-rec-ovos" class="font-mono text-stone-800">R$ 0,00</strong>
+
+                            <div class="flex items-start justify-between gap-2 border-b border-emerald-100 pb-1.5">
+                                <div class="space-y-0.5">
+                                    <span class="block">(+) Venda de Ovos Caipiras</span>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Origem: Venda de Ovos</span>
+                                        <span id="dre-ovos-detalhe" class="text-[10px] text-stone-500 font-mono">0 vendas pagas</span>
+                                        <a href="venda_ovos.html" class="text-[10px] font-bold text-amber-800 hover:underline inline-flex items-center gap-1">
+                                            Abrir origem <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                                <strong id="dre-rec-ovos" class="font-mono text-stone-900 whitespace-nowrap">R$ 0,00</strong>
                             </div>
-                            <div class="flex justify-between">
-                                <span>(+) Outras Receitas da Fazenda:</span>
-                                <strong id="dre-rec-outras" class="font-mono text-stone-800">R$ 0,00</strong>
+
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="space-y-0.5">
+                                    <span class="block">(+) Outras Receitas da Fazenda</span>
+                                    <span class="text-[9px] bg-stone-200 text-stone-700 font-bold px-1.5 py-0.5 rounded uppercase">Origem: Financeiro (Avulsas)</span>
+                                </div>
+                                <strong id="dre-rec-outras" class="font-mono text-stone-900 whitespace-nowrap">R$ 0,00</strong>
                             </div>
                         </div>
                     </div>
 
                     <!-- 2. CUSTOS OPERACIONAIS (DESPESAS) -->
                     <div class="p-3 bg-rose-50 rounded-xl border border-rose-200 space-y-2">
-                        <div class="flex justify-between items-center font-black text-rose-900 text-sm">
-                            <span class="flex items-center gap-1.5"><i class="fas fa-minus text-rose-600 text-xs"></i> 2. CUSTOS OPERACIONAIS (DESPESAS)</span>
-                            <span id="dre-total-despesas" class="font-mono text-base text-rose-700">R$ 0,00</span>
+                        <div class="flex justify-between items-start gap-2 font-black text-rose-900 text-sm">
+                            <div class="space-y-0.5">
+                                <span class="flex items-center gap-1.5"><i class="fas fa-minus text-rose-600 text-xs"></i> 2. CUSTOS OPERACIONAIS (DESPESAS)</span>
+                                <div class="flex items-center gap-1.5 flex-wrap font-medium">
+                                    <span class="text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Origem: Despesas</span>
+                                    <span id="dre-despesas-detalhe" class="text-[10px] text-stone-500 font-mono">0 lançamentos</span>
+                                    <a id="dre-link-despesas" href="despesas.html#despesas" class="text-[10px] font-bold text-rose-800 hover:underline inline-flex items-center gap-1">
+                                        Abrir origem <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <span id="dre-total-despesas" class="font-mono text-base text-rose-700 whitespace-nowrap">R$ 0,00</span>
                         </div>
                         <div class="pl-4 space-y-1 text-stone-600 font-medium" id="dre-lista-categorias-custo">
                             <!-- Preenchido dinamicamente com as categorias de despesas -->
@@ -481,8 +537,25 @@
          ═══════════════════════════════════════════════════════ -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, doc, getDocs, addDoc, deleteDoc, serverTimestamp, query, orderBy, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-        import { getAuth, onAuthStateChanged, signInWithPopup, signInAnonymously, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, addDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signInWithPopup, signInAnonymously, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            canAccessModule,
+            fetchUserRole,
+            renderRoleBlockedOverlay,
+            moveToTrash,
+            buildAuditStamp
+        } from "./core-platform.js";
+        import {
+            MONTH_NAMES_PT,
+            formatCurrencyBRL,
+            normalizeDespesa,
+            normalizeLeiteRecord,
+            normalizeEggSale,
+            normalizeManualRevenue,
+            normalizeBaixaGado,
+            consolidateFinancialMonth
+        } from "./finance-utils.js";
 
         const firebaseConfig = window.globalFirebaseConfig || {
             apiKey: "AIzaSyB-B9s9lH62xvt9TKCMwvUbtQFPlwWIU7c",
@@ -493,17 +566,35 @@
             appId: "1:40894938435:web:1d8bdaf8f7869ecf7183f6"
         };
 
+        const animaisFirebaseConfig = {
+            apiKey: "AIzaSyDT93mKi2kTXKLxdQngup6D-czdu9_vTYk",
+            authDomain: "registro-animais.firebaseapp.com",
+            projectId: "registro-animais",
+            storageBucket: "registro-animais.firebasestorage.app",
+            messagingSenderId: "343289114136",
+            appId: "1:343289114136:web:d98ed164d8bbd3f7b9dd6d"
+        };
+
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
 
-        const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        const appAnimais = initializeApp(animaisFirebaseConfig, "animaisAppFinanceiro");
+        const dbAnimais = getFirestore(appAnimais);
+        const authAnimais = getAuth(appAnimais);
+
+        const mesesNomes = MONTH_NAMES_PT;
+        const agoraInicial = new Date();
 
         window.dadosLeite = [];
         window.dadosDespesas = [];
-        window.dadosReceitas = [];
-        window.dataRef = new Date();
+        window.dadosReceitasAvulsas = [];
+        window.dadosOvosPagos = [];
+        window.dadosBaixasGado = [];
+        window.statusOrigens = { leite: 'ok', despesas: 'ok', ovos: 'ok', rebanho: 'ok', avulsas: 'ok' };
+        window.dataRef = new Date(agoraInicial.getFullYear(), agoraInicial.getMonth(), 1);
+        window.consolidadoAtual = null;
 
         let chartEvolucao = null;
         let chartFontes = null;
@@ -541,8 +632,15 @@
             });
         };
 
-        onAuthStateChanged(auth, user => {
-            if (user) {
+        onAuthStateChanged(auth, async user => {
+            if (user && !user.isAnonymous) {
+                const appId = firebaseConfig.projectId || 'fazendawm-83f34';
+                const role = await fetchUserRole(db, appId, user, { doc, getDoc });
+                if (!canAccessModule(role, 'financeiro')) {
+                    document.getElementById('tela-login').classList.add('hidden');
+                    renderRoleBlockedOverlay('Gestão Financeira & DRE', role);
+                    return;
+                }
                 document.getElementById('tela-login').classList.add('hidden');
                 if (user.photoURL) document.getElementById('user-avatar').src = user.photoURL;
                 document.getElementById('rec-data').value = new Date().toISOString().split('T')[0];
@@ -573,103 +671,131 @@
         };
 
         window.mudarMesRelatorio = (offset) => {
-            window.dataRef.setMonth(window.dataRef.getMonth() + offset);
+            window.dataRef = new Date(window.dataRef.getFullYear(), window.dataRef.getMonth() + offset, 1);
             atualizarRelatorioMes();
+            renderizarReceitasAvulsas();
+            renderizarGraficosAnuais();
         };
 
         function formatBRL(v) {
-            return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            return formatCurrencyBRL(v);
         }
 
-        function formatToFloat(val) {
-            if (typeof val === 'number') return val;
-            if (!val) return 0;
-            return parseFloat(String(val).replace('R$', '').trim().replace(/\./g, '').replace(',', '.')) || 0;
+        function obterConsolidadoMes() {
+            const m = window.dataRef.getMonth();
+            const y = window.dataRef.getFullYear();
+            window.consolidadoAtual = consolidateFinancialMonth({
+                leite: window.dadosLeite,
+                despesas: window.dadosDespesas,
+                receitasAvulsas: window.dadosReceitasAvulsas,
+                ovosPagos: window.dadosOvosPagos,
+                baixasGado: window.dadosBaixasGado,
+                year: y,
+                month: m,
+                statusOrigens: window.statusOrigens
+            });
+            return window.consolidadoAtual;
         }
 
-        function parseDateBR(str) {
-            if (!str) return new Date();
-            if (str instanceof Date) return str;
-            if (typeof str === 'string') {
-                if (str.includes('/')) {
-                    const [d, m, y] = str.split('/');
-                    return new Date(Number(y), Number(m) - 1, Number(d));
-                }
-                if (str.match(/^\d{4}-\d{2}-\d{2}$/)) return new Date(str + 'T00:00:00');
+        function renderizarAlertasOrigens(elId, origensNaoConsolidadas) {
+            const box = document.getElementById(elId);
+            if (!box) return;
+            if (!origensNaoConsolidadas || origensNaoConsolidadas.length === 0) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
             }
-            return new Date();
+            box.classList.remove('hidden');
+            box.innerHTML = origensNaoConsolidadas.map(o => `
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="flex items-center gap-1.5 font-semibold">
+                        <i class="fas fa-triangle-exclamation text-amber-600"></i>
+                        <span>${o.mensagem}</span>
+                    </span>
+                    ${o.url ? `<a href="${o.url}" class="text-[11px] font-bold text-amber-800 hover:underline whitespace-nowrap">Abrir ${o.modulo} <i class="fas fa-arrow-up-right-from-square text-[9px]"></i></a>` : ''}
+                </div>
+            `).join('');
         }
 
         window.carregarFinanceiroCompleto = async (manual = false) => {
             const icon = document.getElementById('icon-sync');
             if (icon) icon.classList.add('fa-spin');
 
+            const status = { leite: 'ok', despesas: 'ok', ovos: 'ok', rebanho: 'ok', avulsas: 'ok' };
+            const appId = firebaseConfig.projectId || 'fazendawm-83f34';
+
             try {
-                // 1. Carregar Registros de Leite (Receita Principal)
-                const snapLeite = await getDocs(collection(db, "artifacts/fazendawm-83f34/public/data/production_records"));
-                let leite = [];
-                snapLeite.forEach(d => {
-                    const data = d.data();
-                    const dObj = parseDateBR(data.date || d.id);
-                    const totalL = (Number(data.morningLiters) || 0) + (Number(data.afternoonLiters) || 0);
-                    const preco = Number(data.milkPrice) || 2.45;
-                    leite.push({
-                        docId: d.id,
-                        date: data.date || d.id,
-                        dateObj: dObj,
-                        litros: totalL,
-                        faturamento: totalL * preco
-                    });
-                });
-                window.dadosLeite = leite;
-
-                // 2. Carregar Despesas
-                const snapDespesas = await getDocs(collection(db, "despesas"));
-                let despesas = [];
-                snapDespesas.forEach(d => {
-                    const data = d.data();
-                    despesas.push({
-                        docId: d.id,
-                        ...data,
-                        dataObj: parseDateBR(data.Data),
-                        totalNum: formatToFloat(data.Total)
-                    });
-                });
-                window.dadosDespesas = despesas;
-
-                // 3. Carregar Receitas Avulsas (Gado, Queijo, Serviços)
-                const snapReceitas = await getDocs(collection(db, "farm_revenues"));
-                let receitas = [];
-                snapReceitas.forEach(d => {
-                    const data = d.data();
-                    receitas.push({
-                        docId: d.id,
-                        ...data,
-                        dataObj: parseDateBR(data.date || data.data),
-                        valorNum: Number(data.amount || data.valor || 0)
-                    });
-                });
-
-                // 4. Carregar Vendas de Ovos Pagas (egg_sales)
+                // 1. Carregar Registros de Leite (Leite Colaborativo — somente leitura)
                 try {
-                    const snapOvos = await getDocs(collection(db, "artifacts/fazendawm-83f34/public/data/egg_sales"));
-                    snapOvos.forEach(d => {
-                        const data = d.data();
-                        if (data.status_pagamento === 'PAGO') {
-                            receitas.push({
-                                docId: d.id,
-                                description: `Venda Ovos - ${data.cliente || 'Cliente'}`,
-                                category: 'Venda de Ovos',
-                                dataObj: parseDateBR(data.data_pagamento || data.data_entrega),
-                                valorNum: Number(data.valor_total || 0)
-                            });
-                        }
+                    const snapLeite = await getDocs(collection(db, `artifacts/${appId}/public/data/production_records`));
+                    const leite = [];
+                    snapLeite.forEach(d => {
+                        leite.push(normalizeLeiteRecord(d.id, d.data()));
                     });
-                } catch(errOvos) {
-                    console.log("Sem vendas de ovos ainda:", errOvos);
+                    window.dadosLeite = leite;
+                } catch (errLeite) {
+                    console.error("Erro carregando leite:", errLeite);
+                    status.leite = 'error';
                 }
 
-                window.dadosReceitas = receitas;
+                // 2. Carregar Despesas (mesmo parser e filtro do módulo Despesas)
+                try {
+                    const snapDespesas = await getDocs(collection(db, "despesas"));
+                    const despesas = [];
+                    snapDespesas.forEach(d => {
+                        despesas.push(normalizeDespesa(d.id, d.data()));
+                    });
+                    window.dadosDespesas = despesas;
+                } catch (errDesp) {
+                    console.error("Erro carregando despesas:", errDesp);
+                    status.despesas = 'error';
+                }
+
+                // 3. Carregar Receitas Avulsas (farm_revenues)
+                try {
+                    const snapReceitas = await getDocs(collection(db, "farm_revenues"));
+                    const avulsas = [];
+                    snapReceitas.forEach(d => {
+                        avulsas.push(normalizeManualRevenue(d.id, d.data()));
+                    });
+                    window.dadosReceitasAvulsas = avulsas;
+                } catch (errAv) {
+                    console.error("Erro carregando receitas avulsas:", errAv);
+                    status.avulsas = 'error';
+                }
+
+                // 4. Carregar Vendas de Ovos Pagas (egg_sales — somente leitura)
+                try {
+                    const snapOvos = await getDocs(collection(db, `artifacts/${appId}/public/data/egg_sales`));
+                    const ovos = [];
+                    snapOvos.forEach(d => {
+                        const item = normalizeEggSale(d.id, d.data());
+                        if (item) ovos.push(item);
+                    });
+                    window.dadosOvosPagos = ovos;
+                } catch (errOvos) {
+                    console.error("Erro carregando vendas de ovos:", errOvos);
+                    status.ovos = 'error';
+                }
+
+                // 5. Carregar Baixas de Venda do Rebanho (registro-animais — pronto para valor estruturado)
+                try {
+                    if (!authAnimais.currentUser) {
+                        await signInAnonymously(authAnimais);
+                    }
+                    const snapAnimais = await getDocs(collection(dbAnimais, 'animais'));
+                    const baixas = [];
+                    snapAnimais.forEach(d => {
+                        const item = normalizeBaixaGado(d.id, d.data());
+                        if (item) baixas.push(item);
+                    });
+                    window.dadosBaixasGado = baixas;
+                } catch (errGado) {
+                    console.warn("Leitura do Rebanho indisponível:", errGado);
+                    status.rebanho = 'error';
+                }
+
+                window.statusOrigens = status;
 
                 atualizarRelatorioMes();
                 renderizarReceitasAvulsas();
@@ -685,89 +811,94 @@
         };
 
         function atualizarRelatorioMes() {
-            const m = window.dataRef.getMonth();
-            const y = window.dataRef.getFullYear();
+            const c = obterConsolidadoMes();
 
-            document.getElementById('lbl-mes-ano-selecionado').innerText = `${mesesNomes[m]} / ${y}`;
-            document.getElementById('dre-periodo-lbl').innerText = `Período: ${mesesNomes[m]} de ${y}`;
-
-            // Receita de Leite no Mês
-            const leiteMes = window.dadosLeite.filter(l => l.dateObj.getMonth() === m && l.dateObj.getFullYear() === y);
-            const fatLeite = leiteMes.reduce((acc, l) => acc + l.faturamento, 0);
-
-            // Receitas Avulsas no Mês
-            const recMes = window.dadosReceitas.filter(r => r.dataObj.getMonth() === m && r.dataObj.getFullYear() === y);
-            const fatAvulsas = recMes.reduce((acc, r) => acc + r.valorNum, 0);
-
-            // Total de Receitas
-            const totalReceitas = fatLeite + fatAvulsas;
-
-            // Despesas no Mês
-            const despMes = window.dadosDespesas.filter(d => d.dataObj.getMonth() === m && d.dataObj.getFullYear() === y);
-            const totalDespesas = despMes.reduce((acc, d) => acc + d.totalNum, 0);
-
-            // Saldo Líquido
-            const saldoLiquido = totalReceitas - totalDespesas;
-            const margem = totalReceitas > 0 ? ((saldoLiquido / totalReceitas) * 100).toFixed(1) : 0;
+            document.getElementById('lbl-mes-ano-selecionado').innerText = `${mesesNomes[c.month]} / ${c.year}`;
+            document.getElementById('dre-periodo-lbl').innerText = `Período: ${mesesNomes[c.month]} de ${c.year}`;
 
             // Atualiza Hero Card
-            document.getElementById('hero-saldo-mes').innerText = formatBRL(saldoLiquido);
-            document.getElementById('txt-margem').innerText = `${margem}% margem`;
-            document.getElementById('lbl-prog-receita').innerText = formatBRL(totalReceitas);
-            document.getElementById('lbl-prog-despesa').innerText = formatBRL(totalDespesas);
+            document.getElementById('hero-saldo-mes').innerText = formatBRL(c.resultadoLiquido);
+            document.getElementById('txt-margem').innerText = `${c.margem.toFixed(1)}% margem`;
+            document.getElementById('lbl-prog-receita').innerText = formatBRL(c.receitaBruta);
+            document.getElementById('lbl-prog-despesa').innerText = formatBRL(c.totalDespesas);
 
-            document.getElementById('card-fat-leite').innerText = formatBRL(fatLeite);
-            document.getElementById('card-total-custos').innerText = formatBRL(totalDespesas);
-
-            // Barra proporcional
-            const volTotal = totalReceitas + totalDespesas;
-            if (volTotal > 0) {
-                const pctR = (totalReceitas / volTotal) * 100;
-                document.getElementById('bar-receita').style.width = pctR + '%';
-                document.getElementById('bar-despesa').style.width = (100 - pctR) + '%';
+            document.getElementById('card-fat-leite').innerText = formatBRL(c.leite.total);
+            const elLitros = document.getElementById('card-litros-leite');
+            if (elLitros) {
+                elLitros.innerText = `${c.leite.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L (${c.leite.dias} ${c.leite.dias === 1 ? 'dia' : 'dias'})`;
             }
 
-            atualizarDRE();
+            document.getElementById('card-total-custos').innerText = formatBRL(c.totalDespesas);
+            const elQtdCustos = document.getElementById('card-qtd-custos');
+            if (elQtdCustos) {
+                elQtdCustos.innerText = `${c.despesas.count} ${c.despesas.count === 1 ? 'lançamento' : 'lançamentos'}`;
+            }
+
+            // Barra proporcional
+            const volTotal = c.receitaBruta + c.totalDespesas;
+            if (volTotal > 0) {
+                const pctR = (c.receitaBruta / volTotal) * 100;
+                document.getElementById('bar-receita').style.width = pctR + '%';
+                document.getElementById('bar-despesa').style.width = (100 - pctR) + '%';
+            } else {
+                document.getElementById('bar-receita').style.width = '50%';
+                document.getElementById('bar-despesa').style.width = '50%';
+            }
+
+            renderizarAlertasOrigens('alerta-origens-balanco', c.origensNaoConsolidadas);
+            atualizarDRE(c);
         }
 
-        function atualizarDRE() {
-            const m = window.dataRef.getMonth();
-            const y = window.dataRef.getFullYear();
+        function atualizarDRE(consolidado = null) {
+            const c = consolidado || obterConsolidadoMes();
+
+            renderizarAlertasOrigens('dre-alerta-origens', c.origensNaoConsolidadas);
 
             // 1. Receitas
-            const leiteMes = window.dadosLeite.filter(l => l.dateObj.getMonth() === m && l.dateObj.getFullYear() === y);
-            const fatLeite = leiteMes.reduce((acc, l) => acc + l.faturamento, 0);
+            document.getElementById('dre-rec-bruta').innerText = formatBRL(c.receitaBruta);
+            document.getElementById('dre-rec-leite').innerText = formatBRL(c.leite.total);
+            document.getElementById('dre-rec-animais').innerText = formatBRL(c.gado.total);
+            document.getElementById('dre-rec-ovos').innerText = formatBRL(c.ovos.total);
+            document.getElementById('dre-rec-outras').innerText = formatBRL(c.outras.total);
 
-            const recMes = window.dadosReceitas.filter(r => r.dataObj.getMonth() === m && r.dataObj.getFullYear() === y);
-            const fatGado = recMes.filter(r => (r.category || r.categoria || '').includes('Gado') || (r.category || r.categoria || '').includes('Animais')).reduce((acc, r) => acc + r.valorNum, 0);
-            const fatOvos = recMes.filter(r => (r.category || r.categoria || '').includes('Ovos') || (r.category || r.categoria || '').includes('ovos')).reduce((acc, r) => acc + r.valorNum, 0);
-            const fatOutras = recMes.filter(r => !(r.category || r.categoria || '').includes('Gado') && !(r.category || r.categoria || '').includes('Animais') && !(r.category || r.categoria || '').includes('Ovos')).reduce((acc, r) => acc + r.valorNum, 0);
+            const elLeiteDet = document.getElementById('dre-leite-detalhe');
+            if (elLeiteDet) {
+                elLeiteDet.innerText = `${c.leite.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L • ${c.leite.dias} ${c.leite.dias === 1 ? 'dia' : 'dias'}`;
+            }
 
-            const recBruta = fatLeite + fatGado + fatOvos + fatOutras;
+            const elOvosDet = document.getElementById('dre-ovos-detalhe');
+            if (elOvosDet) {
+                elOvosDet.innerText = `${c.ovos.qtd} ${c.ovos.qtd === 1 ? 'venda paga' : 'vendas pagas'}`;
+            }
 
-            document.getElementById('dre-rec-bruta').innerText = formatBRL(recBruta);
-            document.getElementById('dre-rec-leite').innerText = formatBRL(fatLeite);
-            document.getElementById('dre-rec-animais').innerText = formatBRL(fatGado);
-            document.getElementById('dre-rec-ovos').innerText = formatBRL(fatOvos);
-            document.getElementById('dre-rec-outras').innerText = formatBRL(fatOutras);
+            const elGadoStatus = document.getElementById('dre-gado-status');
+            if (elGadoStatus) {
+                if (c.gado.consolidado) {
+                    elGadoStatus.className = 'text-[10px] text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded font-semibold';
+                    elGadoStatus.innerText = `${c.gado.itemsComValor.length} baixa(s) consolidada(s)`;
+                } else {
+                    elGadoStatus.className = 'text-[10px] text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded font-semibold';
+                    elGadoStatus.innerText = c.gado.aviso || 'Venda de gado não consolidada';
+                }
+            }
 
             // 2. Despesas por Categoria
-            const despMes = window.dadosDespesas.filter(d => d.dataObj.getMonth() === m && d.dataObj.getFullYear() === y);
-            const totalDesp = despMes.reduce((acc, d) => acc + d.totalNum, 0);
-            document.getElementById('dre-total-despesas').innerText = formatBRL(totalDesp);
-
-            const catMap = {};
-            despMes.forEach(d => {
-                const c = d.Categoria || 'Outros';
-                catMap[c] = (catMap[c] || 0) + d.totalNum;
-            });
+            document.getElementById('dre-total-despesas').innerText = formatBRL(c.totalDespesas);
+            const elDespDet = document.getElementById('dre-despesas-detalhe');
+            if (elDespDet) {
+                elDespDet.innerText = `${c.despesas.count} ${c.despesas.count === 1 ? 'lançamento' : 'lançamentos'}`;
+            }
+            const linkDesp = document.getElementById('dre-link-despesas');
+            if (linkDesp) {
+                linkDesp.href = c.despesas.origemUrl;
+            }
 
             const divCat = document.getElementById('dre-lista-categorias-custo');
             divCat.innerHTML = '';
-            if (Object.keys(catMap).length === 0) {
+            if (c.despesas.porCategoria.length === 0) {
                 divCat.innerHTML = '<span class="text-stone-400">Nenhuma despesa no período.</span>';
             } else {
-                Object.entries(catMap).sort((a, b) => b[1] - a[1]).forEach(([cat, val]) => {
+                c.despesas.porCategoria.forEach(([cat, val]) => {
                     divCat.innerHTML += `
                         <div class="flex justify-between border-b border-rose-100 pb-1">
                             <span>(-) ${cat}:</span>
@@ -777,12 +908,10 @@
             }
 
             // 3. Resultado Líquido
-            const resLiq = recBruta - totalDesp;
-            const margem = recBruta > 0 ? ((resLiq / recBruta) * 100).toFixed(1) : 0;
             const elRes = document.getElementById('dre-resultado-liquido');
-            elRes.innerText = formatBRL(resLiq);
-            elRes.className = `font-mono text-xl ${resLiq >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-            document.getElementById('dre-margem-liquida').innerText = `${margem}%`;
+            elRes.innerText = formatBRL(c.resultadoLiquido);
+            elRes.className = `font-mono text-xl ${c.resultadoLiquido >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('dre-margem-liquida').innerText = `${c.margem.toFixed(1)}%`;
         }
 
         function renderizarReceitasAvulsas() {
@@ -790,34 +919,64 @@
             const msgSem = document.getElementById('msg-sem-receitas');
             divLista.innerHTML = '';
 
-            const m = window.dataRef.getMonth();
-            const y = window.dataRef.getFullYear();
-            const recs = window.dadosReceitas.filter(r => r.dataObj.getMonth() === m && r.dataObj.getFullYear() === y);
+            const c = window.consolidadoAtual || obterConsolidadoMes();
+            const recs = c.itensReceitasConsolidados;
 
-            const total = recs.reduce((acc, r) => acc + r.valorNum, 0);
+            const total = recs.reduce((acc, r) => acc + r.valorNum, 0) + c.leite.total;
             document.getElementById('lbl-total-rec-avulsas').innerText = `Total: ${formatBRL(total)}`;
 
-            if (recs.length === 0) {
+            // Resumo integrado do Leite no topo da lista (somente leitura)
+            if (c.leite.dias > 0) {
+                divLista.innerHTML += `
+                    <div class="p-3 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded uppercase">Origem: Leite Colaborativo</span>
+                                <span class="text-[10px] text-stone-500 font-mono">${c.periodLabel}</span>
+                            </div>
+                            <p class="text-xs font-bold text-stone-900 mt-0.5">Produção de Leite (${c.leite.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L em ${c.leite.dias} ${c.leite.dias === 1 ? 'dia' : 'dias'})</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-black text-sm text-emerald-800 font-mono">${formatBRL(c.leite.total)}</span>
+                            <a href="leite_colaborativo.html" class="px-2 py-1 text-[10px] font-bold bg-white border border-emerald-200 text-emerald-800 rounded-lg hover:bg-emerald-100 transition inline-flex items-center gap-1" title="Abrir origem no Leite Colaborativo">
+                                Origem <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                            </a>
+                        </div>
+                    </div>`;
+            }
+
+            if (recs.length === 0 && c.leite.dias === 0) {
                 msgSem.classList.remove('hidden');
                 return;
             }
             msgSem.classList.add('hidden');
 
             recs.forEach(r => {
+                const acaoHtml = r.somenteLeitura
+                    ? `<a href="${r.origemUrl}" class="px-2 py-1 text-[10px] font-bold bg-white border border-stone-200 text-stone-700 rounded-lg hover:bg-stone-100 transition inline-flex items-center gap-1" title="Item integrado — editar ou excluir na origem">
+                           Origem <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
+                       </a>`
+                    : `<button onclick="excluirReceitaAvulsa('${r.docId}')" class="p-1.5 text-stone-400 hover:text-rose-600 transition" title="Excluir receita avulsa">
+                           <i class="fas fa-trash text-xs"></i>
+                       </button>`;
+
+                const badgeOrigemCor = r.somenteLeitura
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-stone-200 text-stone-700';
+
                 divLista.innerHTML += `
                     <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 flex items-center justify-between gap-2">
                         <div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.2 rounded uppercase">${r.category || r.categoria || 'Geral'}</span>
-                                <span class="text-[10px] text-stone-400 font-mono">${r.date || r.data}</span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded uppercase">${r.category}</span>
+                                <span class="text-[9px] ${badgeOrigemCor} font-bold px-1.5 py-0.5 rounded uppercase">${r.origem}</span>
+                                <span class="text-[10px] text-stone-500 font-mono">${r.date}</span>
                             </div>
-                            <p class="text-xs font-bold text-stone-900 mt-0.5">${r.description || r.descricao || 'Receita'}</p>
+                            <p class="text-xs font-bold text-stone-900 mt-0.5">${r.description}</p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 shrink-0">
                             <span class="font-black text-sm text-emerald-800 font-mono">${formatBRL(r.valorNum)}</span>
-                            <button onclick="excluirReceitaAvulsa('${r.docId}')" class="p-1.5 text-stone-400 hover:text-rose-600 transition">
-                                <i class="fas fa-trash text-xs"></i>
-                            </button>
+                            ${acaoHtml}
                         </div>
                     </div>`;
             });
@@ -834,6 +993,7 @@
             if (!val || !desc) return showToast("Preencha todos os campos.", "error");
 
             try {
+                const stamp = buildAuditStamp(auth.currentUser, 'CREATE');
                 await addDoc(collection(db, "farm_revenues"), {
                     date: data,
                     data: data,
@@ -844,6 +1004,8 @@
                     description: desc,
                     descricao: desc,
                     type: "revenue",
+                    autor_nome: stamp.autor_nome,
+                    autor_email: stamp.autor_email,
                     createdAt: serverTimestamp()
                 });
 
@@ -857,10 +1019,22 @@
         });
 
         window.excluirReceitaAvulsa = async (docId) => {
-            if (!confirm("Deseja apagar esta receita?")) return;
+            if (!confirm("Mover esta receita avulsa para a lixeira (restaurável por 30 dias)?")) return;
             try {
+                const appId = firebaseConfig.projectId || 'fazendawm-83f34';
+                const item = (window.dadosReceitasAvulsas || []).find(r => r.docId === docId);
+                if (item) {
+                    await moveToTrash(db, appId, {
+                        modulo: 'Financeiro',
+                        colecao: 'farm_revenues',
+                        docId,
+                        resumo: `${item.description} (${formatBRL(item.valorNum)})`,
+                        dados: item,
+                        user: auth.currentUser
+                    }, { collection, addDoc });
+                }
                 await deleteDoc(doc(db, "farm_revenues", docId));
-                showToast("Receita excluída!", "info");
+                showToast("Receita movida para a lixeira (30 dias).", "info");
                 carregarFinanceiroCompleto();
             } catch (err) {
                 showToast("Erro ao apagar: " + err.message, "error");
@@ -873,18 +1047,29 @@
             const recMeses = Array(12).fill(0);
             const despMeses = Array(12).fill(0);
 
-            // Leite + Receitas
-            window.dadosLeite.forEach(l => {
-                if (l.dateObj.getFullYear() === ano) recMeses[l.dateObj.getMonth()] += l.faturamento;
-            });
-            window.dadosReceitas.forEach(r => {
-                if (r.dataObj.getFullYear() === ano) recMeses[r.dataObj.getMonth()] += r.valorNum;
-            });
+            let totalLeiteAno = 0;
+            let totalOvosAno = 0;
+            let totalGadoAno = 0;
+            let totalOutrasAno = 0;
 
-            // Despesas
-            window.dadosDespesas.forEach(d => {
-                if (d.dataObj.getFullYear() === ano) despMeses[d.dataObj.getMonth()] += d.totalNum;
-            });
+            for (let mes = 0; mes < 12; mes++) {
+                const c = consolidateFinancialMonth({
+                    leite: window.dadosLeite,
+                    despesas: window.dadosDespesas,
+                    receitasAvulsas: window.dadosReceitasAvulsas,
+                    ovosPagos: window.dadosOvosPagos,
+                    baixasGado: window.dadosBaixasGado,
+                    year: ano,
+                    month: mes,
+                    statusOrigens: window.statusOrigens
+                });
+                recMeses[mes] = c.receitaBruta;
+                despMeses[mes] = c.totalDespesas;
+                totalLeiteAno += c.leite.total;
+                totalOvosAno += c.ovos.total;
+                totalGadoAno += c.gado.total;
+                totalOutrasAno += c.outras.total;
+            }
 
             // 1. Gráfico de Barras Duplo (Receitas vs Despesas)
             const ctxEvolucao = document.getElementById('chartEvolucaoMensal');
@@ -910,19 +1095,15 @@
             });
 
             // 2. Gráfico de Fontes de Receita (Donut)
-            const totalLeiteAno = window.dadosLeite.filter(l => l.dateObj.getFullYear() === ano).reduce((a, b) => a + b.faturamento, 0);
-            const totalGadoAno = window.dadosReceitas.filter(r => r.dataObj.getFullYear() === ano && ((r.category || '').includes('Gado') || (r.category || '').includes('Animais'))).reduce((a, b) => a + b.valorNum, 0);
-            const totalOutrasAno = window.dadosReceitas.filter(r => r.dataObj.getFullYear() === ano && !((r.category || '').includes('Gado') || (r.category || '').includes('Animais'))).reduce((a, b) => a + b.valorNum, 0);
-
             const ctxFontes = document.getElementById('chartFontesReceita');
             if (chartFontes) chartFontes.destroy();
             chartFontes = new Chart(ctxFontes, {
                 type: 'doughnut',
                 data: {
-                    labels: ['Leite', 'Gado / Animais', 'Outras'],
+                    labels: ['Leite', 'Ovos', 'Gado / Animais', 'Outras'],
                     datasets: [{
-                        data: [totalLeiteAno, totalGadoAno, totalOutrasAno],
-                        backgroundColor: ['#064e3b', '#d97706', '#0284c7'],
+                        data: [totalLeiteAno, totalOvosAno, totalGadoAno, totalOutrasAno],
+                        backgroundColor: ['#064e3b', '#f59e0b', '#0284c7', '#64748b'],
                         borderWidth: 2
                     }]
                 },

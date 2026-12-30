@@ -4,3 +4,11 @@ _LIXEIRA/
 *.log
 .DS_Store
 Thumbs.db
+
+# Chaves privadas e backups locais do Firestore (NUNCA subir para o GitHub)
+chave.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+backup-fazenda-*.json
+parciais-*/
+node_modules/

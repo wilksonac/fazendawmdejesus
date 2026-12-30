@@ -177,20 +177,25 @@
              ═══════════════════════════════════════════════════ -->
         <div id="tela-painel" class="space-y-4 fade-in">
             
-            <!-- Cards de Resumo Operacional -->
-            <div class="grid grid-cols-3 gap-2 text-center">
+            <!-- Cards de Resumo Operacional (Permanentes + Variáveis = Dashboard) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                <div class="agro-card p-3 border-l-4 border-teal-600 bg-teal-50/40">
+                    <span class="text-[9px] font-black text-teal-800 uppercase block">Total Itens</span>
+                    <span class="text-lg font-black text-teal-950 font-mono" id="kpi-total-insumos">0</span>
+                    <span class="text-[9px] text-teal-700 block">Perm. + Variáveis</span>
+                </div>
                 <div class="agro-card p-3 border-l-4 border-rose-500 bg-rose-50/40">
-                    <span class="text-[9px] font-black text-rose-800 uppercase block">Crítico (≤2)</span>
+                    <span class="text-[9px] font-black text-rose-800 uppercase block">Crítico (≤ mín)</span>
                     <span class="text-lg font-black text-rose-900 font-mono" id="kpi-qtd-critico">0</span>
                     <span class="text-[9px] text-rose-600 block">Urgente repor</span>
                 </div>
                 <div class="agro-card p-3 border-l-4 border-amber-500 bg-amber-50/40">
-                    <span class="text-[9px] font-black text-amber-800 uppercase block">Alerta (≤5)</span>
+                    <span class="text-[9px] font-black text-amber-800 uppercase block">Alerta</span>
                     <span class="text-lg font-black text-amber-900 font-mono" id="kpi-qtd-alerta">0</span>
-                    <span class="text-[9px] text-amber-600 block">Atenção estoque</span>
+                    <span class="text-[9px] text-amber-600 block">Próximo do mínimo</span>
                 </div>
                 <div class="agro-card p-3 border-l-4 border-emerald-500 bg-emerald-50/40">
-                    <span class="text-[9px] font-black text-emerald-800 uppercase block">OK (>5)</span>
+                    <span class="text-[9px] font-black text-emerald-800 uppercase block">OK</span>
                     <span class="text-lg font-black text-emerald-900 font-mono" id="kpi-qtd-ok">0</span>
                     <span class="text-[9px] text-emerald-600 block">Estoque normal</span>
                 </div>
@@ -380,10 +385,38 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Quantidade Inicial em Estoque</label>
-                        <input type="number" id="novo-qtd-insumo" min="0" value="0"
-                            class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-black text-stone-800 font-mono focus:outline-none focus:border-emerald-600">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1">Quantidade Inicial</label>
+                            <input type="number" id="novo-qtd-insumo" min="0" value="0"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-black text-stone-800 font-mono focus:outline-none focus:border-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1">Unidade</label>
+                            <select id="novo-unidade-insumo"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                                <option value="unid">unid</option>
+                                <option value="sacos">sacos</option>
+                                <option value="litros">litros</option>
+                                <option value="kg">kg</option>
+                                <option value="frascos">frascos</option>
+                                <option value="caixas">caixas</option>
+                                <option value="rolos">rolos</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1">Estoque Mínimo (alerta crítico)</label>
+                            <input type="number" id="novo-minimo-insumo" min="0" value="2"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-black text-stone-800 font-mono focus:outline-none focus:border-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1">Validade (opcional)</label>
+                            <input type="date" id="novo-validade-insumo"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                        </div>
                     </div>
 
                     <button type="submit" class="w-full py-3 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-md transition active:scale-98 flex items-center justify-center gap-2">
@@ -476,6 +509,12 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, collection, doc, onSnapshot, getDocs, addDoc, setDoc, deleteDoc, updateDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            evaluateSupplyItem,
+            summarizeSupplies,
+            moveToTrash,
+            buildAuditStamp
+        } from "./core-platform.js";
 
         // Usar a mesma configuração global unificada do portal Fazenda WM
         const firebaseConfig = window.globalFirebaseConfig || {
@@ -656,11 +695,9 @@
             }, 600);
         };
 
-        // --- STATUS DE INSUMO ---
-        function calcularStatusInsumo(q) {
-            if (q <= 2) return 'critico';
-            if (q <= 5) return 'alerta';
-            return 'ok';
+        // --- STATUS DE INSUMO (pelo estoque mínimo próprio do item) ---
+        function calcularStatusInsumo(item) {
+            return evaluateSupplyItem(item).status;
         }
 
         function formatarDataHora(ts) {
@@ -669,7 +706,7 @@
             return new Date(ts).toLocaleString('pt-BR');
         }
 
-        // --- RENDERIZAÇÃO DE INSUMOS ---
+        // --- RENDERIZAÇÃO DE INSUMOS (Permanentes + Variáveis = Dashboard) ---
         window.renderizarListasInsumos = () => {
             const busca = (document.getElementById('busca-insumo').value || '').toUpperCase().trim();
             
@@ -683,34 +720,26 @@
             if (contSozinhaPerm) contSozinhaPerm.innerHTML = '';
             if (contSozinhaVar) contSozinhaVar.innerHTML = '';
 
-            let criticosQtd = 0, alertasQtd = 0, okQtd = 0;
+            // KPIs unificados com o Dashboard (permanentes + variáveis, sem distorção por busca)
+            const resumoGeral = summarizeSupplies(window.insumosLista || [], new Date());
+            const elTotal = document.getElementById('kpi-total-insumos');
+            if (elTotal) elTotal.innerText = resumoGeral.total;
+            document.getElementById('kpi-qtd-critico').innerText = resumoGeral.criticos;
+            document.getElementById('kpi-qtd-alerta').innerText = resumoGeral.alertas;
+            document.getElementById('kpi-qtd-ok').innerText = resumoGeral.ok;
+
             let permQtd = 0, varQtd = 0;
-
-            let itens = [...window.insumosLista];
-            // Ordenar por nome
-            itens.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-
+            let itens = [...resumoGeral.items].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
             if (busca) {
                 itens = itens.filter(i => (i.nome || '').toUpperCase().includes(busca));
             }
 
             itens.forEach(item => {
                 const isPerm = item.categoria === 'permanente';
-                const qtd = item.quantidade || 0;
-                const status = calcularStatusInsumo(qtd);
+                if (isPerm) permQtd++;
+                else varQtd++;
 
-                if (isPerm) {
-                    permQtd++;
-                    if (status === 'critico') criticosQtd++;
-                    else if (status === 'alerta') alertasQtd++;
-                    else okQtd++;
-                } else {
-                    varQtd++;
-                }
-
-                // Elemento visual do Card
-                const card = criarCardInsumo(item, isPerm, status);
-
+                const card = criarCardInsumo(item, isPerm, item.status);
                 if (isPerm) {
                     if (contPainelPerm) contPainelPerm.appendChild(card.cloneNode(true));
                     if (contSozinhaPerm) contSozinhaPerm.appendChild(card);
@@ -720,10 +749,6 @@
                 }
             });
 
-            // Atualiza Contadores
-            document.getElementById('kpi-qtd-critico').innerText = criticosQtd;
-            document.getElementById('kpi-qtd-alerta').innerText = alertasQtd;
-            document.getElementById('kpi-qtd-ok').innerText = okQtd;
             document.getElementById('cont-perm-painel').innerText = `${permQtd} itens`;
             document.getElementById('cont-var-painel').innerText = `${varQtd} itens`;
 
@@ -740,44 +765,52 @@
             let borderStyle = 'border-stone-200';
             let badgeStatus = '';
 
-            if (isPerm) {
-                if (status === 'critico') {
-                    borderStyle = 'border-l-4 border-rose-500 bg-rose-50/20';
-                    badgeStatus = '<span class="text-[9px] bg-rose-100 text-rose-800 font-extrabold px-1.5 py-0.5 rounded">CRÍTICO</span>';
-                } else if (status === 'alerta') {
-                    borderStyle = 'border-l-4 border-amber-500 bg-amber-50/20';
-                    badgeStatus = '<span class="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded">ALERTA</span>';
-                } else {
-                    borderStyle = 'border-l-4 border-emerald-500 bg-emerald-50/20';
-                    badgeStatus = '<span class="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded">OK</span>';
-                }
+            if (status === 'critico') {
+                borderStyle = 'border-l-4 border-rose-500 bg-rose-50/20';
+                badgeStatus = '<span class="text-[9px] bg-rose-100 text-rose-800 font-extrabold px-1.5 py-0.5 rounded">CRÍTICO</span>';
+            } else if (status === 'alerta') {
+                borderStyle = 'border-l-4 border-amber-500 bg-amber-50/20';
+                badgeStatus = '<span class="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded">ALERTA</span>';
+            } else {
+                borderStyle = 'border-l-4 border-emerald-500 bg-emerald-50/20';
+                badgeStatus = '<span class="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded">OK</span>';
+            }
+
+            let validadeHtml = '';
+            if (item.validadeBr) {
+                const corVal = item.validadeStatus === 'vencido'
+                    ? 'bg-rose-100 text-rose-800'
+                    : (item.validadeStatus === 'vencendo' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-600');
+                validadeHtml = `<span class="text-[9px] ${corVal} font-bold px-1.5 py-0.5 rounded">Val: ${item.validadeBr}</span>`;
             }
 
             const dtTexto = formatarDataHora(item.ultimaAlteracao);
+            const autorTxt = item.atualizado_por ? ` • ${item.atualizado_por}` : '';
 
             card.className = `agro-card p-3.5 border ${borderStyle} flex items-center justify-between gap-3`;
             card.innerHTML = `
                 <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                         <strong class="text-xs font-black text-stone-900 truncate block">${item.nome}</strong>
                         ${badgeStatus}
+                        ${validadeHtml}
                     </div>
-                    <span class="text-[10px] text-stone-400 block mt-0.5 font-mono">
-                        <i class="far fa-clock"></i> ${dtTexto}
+                    <span class="text-[10px] text-stone-500 block mt-0.5 font-mono">
+                        Mín: ${item.estoqueMinimo} ${item.unidade} • <i class="far fa-clock"></i> ${dtTexto}${autorTxt}
                     </span>
                 </div>
 
-                <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
+                <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200 shrink-0">
                     <button onclick="alterarQtdInsumo('${item.id}', ${item.quantidade || 0}, -1)"
                         class="w-8 h-8 rounded-lg bg-white active:bg-stone-200 text-stone-800 font-black text-base flex items-center justify-center shadow-sm transition">
                         -
                     </button>
-                    <span class="w-8 text-center font-black font-mono text-sm text-stone-900">${item.quantidade || 0}</span>
+                    <span class="min-w-[44px] text-center font-black font-mono text-xs text-stone-900 px-1">${item.quantidade || 0} <span class="text-[9px] text-stone-500 font-sans">${item.unidade}</span></span>
                     <button onclick="alterarQtdInsumo('${item.id}', ${item.quantidade || 0}, 1)"
                         class="w-8 h-8 rounded-lg bg-white active:bg-stone-200 text-stone-800 font-black text-base flex items-center justify-center shadow-sm transition">
                         +
                     </button>
-                    <button onclick="excluirInsumo('${item.id}', '${item.nome}')" title="Excluir"
+                    <button onclick="excluirInsumo('${item.id}', '${(item.nome || '').replace(/'/g, '')}')" title="Mover para lixeira (30 dias)"
                         class="w-7 h-7 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center justify-center text-xs ml-1 transition">
                         <i class="fas fa-trash-alt"></i>
                     </button>
@@ -788,9 +821,11 @@
 
         window.alterarQtdInsumo = async (id, atual, delta) => {
             const nova = Math.max(0, atual + delta);
+            const stamp = buildAuditStamp(auth.currentUser, 'UPDATE', { quantidade: atual }, { quantidade: nova });
             try {
                 await updateDoc(doc(db, `artifacts/${appId}/public/data/checklist_insumos`, id), {
                     quantidade: nova,
+                    atualizado_por: stamp.autor_nome,
                     ultimaAlteracao: serverTimestamp()
                 });
             } catch (err) {
@@ -799,10 +834,21 @@
         };
 
         window.excluirInsumo = async (id, nome) => {
-            if (!confirm(`Excluir permanentemente o insumo "${nome}"?`)) return;
+            if (!confirm(`Mover o insumo "${nome}" para a lixeira (restaurável por 30 dias)?`)) return;
             try {
+                const itemAtual = (window.insumosLista || []).find(i => i.id === id);
+                if (itemAtual) {
+                    await moveToTrash(db, appId, {
+                        modulo: 'Checklist',
+                        colecao: `artifacts/${appId}/public/data/checklist_insumos`,
+                        docId: id,
+                        resumo: `Insumo: ${nome} (${itemAtual.quantidade || 0} ${itemAtual.unidade || 'unid'})`,
+                        dados: itemAtual,
+                        user: auth.currentUser
+                    }, { collection, addDoc });
+                }
                 await deleteDoc(doc(db, `artifacts/${appId}/public/data/checklist_insumos`, id));
-                showToast("Insumo excluído.", "info");
+                showToast("Insumo movido para a lixeira (30 dias).", "info");
             } catch (err) {
                 showToast("Erro: " + err.message, "error");
             }
@@ -812,15 +858,24 @@
             e.preventDefault();
             const nome = document.getElementById('novo-nome-insumo').value.trim();
             const cat = document.getElementById('novo-categoria-insumo').value;
-            const qtd = parseInt(document.getElementById('novo-qtd-insumo').value) || 0;
+            const qtd = parseInt(document.getElementById('novo-qtd-insumo').value, 10) || 0;
+            const unidade = document.getElementById('novo-unidade-insumo')?.value || 'unid';
+            const estoqueMinimo = Math.max(0, parseInt(document.getElementById('novo-minimo-insumo')?.value, 10) || 0);
+            const validade = document.getElementById('novo-validade-insumo')?.value || '';
 
             if (!nome) return;
+            const stamp = buildAuditStamp(auth.currentUser, 'CREATE');
 
             try {
                 await addDoc(colInsumosRef, {
                     nome: nome,
                     categoria: cat,
                     quantidade: qtd,
+                    unidade,
+                    estoqueMinimo,
+                    validade,
+                    autor_nome: stamp.autor_nome,
+                    atualizado_por: stamp.autor_nome,
                     ultimaAlteracao: serverTimestamp()
                 });
                 document.getElementById('form-insumo').reset();

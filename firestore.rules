@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedInGoogle() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.token.email != null;
+    }
+
+    function roleDoc() {
+      return get(/databases/$(database)/documents/artifacts/fazendawm-83f34/public/config_roles).data;
+    }
+
+    function userRole() {
+      return isSignedInGoogle() && roleDoc().emails != null && request.auth.token.email in roleDoc().emails
+        ? roleDoc().emails[request.auth.token.email]
+        : (isSignedInGoogle() ? 'dono' : 'none');
+    }
+
+    function isOwner() {
+      return userRole() == 'dono';
+    }
+
+    function isOperationalOrOwner() {
+      return userRole() == 'dono' || userRole() == 'operacional';
+    }
+
+    function canReadAnyOperational() {
+      return userRole() == 'dono' || userRole() == 'operacional' || userRole() == 'leitura';
+    }
+
+    // Configuração de papéis: somente dono altera, qualquer autenticado lê seu papel
+    match /artifacts/fazendawm-83f34/public/config_roles {
+      allow read: if isSignedInGoogle();
+      allow write: if isOwner();
+    }
+
+    // Módulos financeiros e despesas: estritamente DONO (operacional e leitura não acessam)
+    match /despesas/{docId} {
+      allow read, write: if isOwner();
+    }
+    match /extrato_bancario/{docId} {
+      allow read, write: if isOwner();
+    }
+    match /farm_revenues/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    // Auditoria, Lixeira (30 dias), Rascunhos Externos e Fechamento Mensal
+    match /artifacts/fazendawm-83f34/public/data/audit_trash/{docId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOperationalOrOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/audit_log/{docId} {
+      allow read: if isOwner();
+      allow create: if isOperationalOrOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/draft_entries/{docId} {
+      allow read: if canReadAnyOperational();
+      allow create: if isOperationalOrOwner();
+      allow update, delete: if isOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/monthly_closings/{monthKey} {
+      allow read: if canReadAnyOperational();
+      allow write: if isOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/inbox_archived/{itemKey} {
+      allow read: if canReadAnyOperational();
+      allow write: if isOperationalOrOwner();
+    }
+
+    // Leite Colaborativo e Checklist: dono e operacional gravam; leitura apenas lê
+    match /artifacts/fazendawm-83f34/public/data/production_records/{docId} {
+      allow read: if canReadAnyOperational();
+      allow write: if isOperationalOrOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/config_geral {
+      allow read: if canReadAnyOperational();
+      allow write: if isOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/checklist_insumos/{docId} {
+      allow read: if canReadAnyOperational();
+      allow write: if isOperationalOrOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/checklist_atividades/{docId} {
+      allow read: if canReadAnyOperational();
+      allow write: if isOperationalOrOwner();
+    }
+
+    // Venda de Ovos / Granja VOVÓ DJÉ: dono lê/escreve; leitura apenas lê
+    match /artifacts/fazendawm-83f34/public/data/egg_sales/{docId} {
+      allow read: if isOwner() || userRole() == 'leitura';
+      allow write: if isOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/egg_customers/{docId} {
+      allow read: if isOwner() || userRole() == 'leitura';
+      allow write: if isOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/egg_production/{docId} {
+      allow read: if canReadAnyOperational();
+      allow write: if isOperationalOrOwner();
+    }
+    match /artifacts/fazendawm-83f34/public/data/egg_config/{docId} {
+      allow read: if isOwner() || userRole() == 'leitura';
+      allow write: if isOwner();
+    }
+
+    // Bloqueio padrão para qualquer outro caminho
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

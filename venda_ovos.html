@@ -243,6 +243,47 @@
              1. ABA: ENCOMENDAS DO FIM DE SEMANA
              ═══════════════════════════════════════════════════════ -->
         <div id="tela-encomendas" class="space-y-3.5 fade-in">
+
+            <!-- Bloco: Produção Diária de Ovos -->
+            <div id="card-producao-diaria-ovos" class="agro-card p-3.5 border border-emerald-200 bg-emerald-50/40 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm">
+                            <i class="fas fa-egg"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-extrabold text-stone-900">Produção Diária de Ovos</h3>
+                            <p class="text-[10px] text-stone-500" id="lbl-prod-ovos-resumo">Mês atual: 0 ovos (0 cartelas)</p>
+                        </div>
+                    </div>
+                    <span id="lbl-prod-ovos-hoje" class="text-[11px] font-mono font-black text-emerald-900 bg-emerald-100 px-2.5 py-1 rounded-full">Hoje: 0 ovos</span>
+                </div>
+                <form id="formProducaoOvos" onsubmit="salvarProducaoDiariaOvos(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <input type="date" id="prod-ovos-data" required class="bg-white border border-stone-300 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-800">
+                    <input type="number" min="0" id="prod-ovos-qtd" required placeholder="Ovos hoje (ex: 120)" class="bg-white border border-stone-300 rounded-xl px-2.5 py-2 text-xs font-bold font-mono text-stone-800">
+                    <input type="text" id="prod-ovos-obs" placeholder="Obs. opcional (quebra, lote...)" class="col-span-2 sm:col-span-1 bg-white border border-stone-300 rounded-xl px-2.5 py-2 text-xs text-stone-800">
+                    <button type="submit" class="col-span-2 sm:col-span-1 py-2 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-sm active:scale-95 transition">
+                        <i class="fas fa-check mr-1"></i> Salvar Coleta
+                    </button>
+                </form>
+                <div id="lista-prod-ovos-recentes" class="flex flex-wrap gap-1.5 text-[10px]">
+                    <!-- Últimos dias coletados -->
+                </div>
+            </div>
+
+            <!-- Bloco: Fiados em Aberto (Pendências de Cobrança com Idade) -->
+            <div id="card-fiados-abertos" class="hidden agro-card p-3.5 border border-rose-200 bg-rose-50/50 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-rose-900 flex items-center gap-1.5">
+                        <i class="fas fa-clock text-rose-600"></i>
+                        <span>Pendências de Cobrança (Fiados em Aberto)</span>
+                    </span>
+                    <span id="lbl-fiados-total" class="text-xs font-black font-mono text-rose-800">R$ 0,00</span>
+                </div>
+                <div id="lista-fiados-abertos" class="space-y-1.5 max-h-48 overflow-y-auto">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
             
             <!-- Resumo / Cockpit de Encomendas Dinâmico (Reflete o Lote e Lado Selecionados) -->
             <div class="space-y-1.5">
@@ -514,15 +555,22 @@
 
                         <div>
                             <label class="block text-xs font-bold text-stone-700 mb-1 flex items-center justify-between">
-                                <span>WhatsApp / Telefone</span>
+                                <span>WhatsApp / Telefone (chave única)</span>
                                 <span class="text-[10px] text-emerald-700 font-bold" id="badge-preenchimento-whats"></span>
                             </label>
                             <div class="relative">
                                 <input type="tel" id="pedido-whatsapp" placeholder="Ex: (63) 99999-9999"
+                                    oninput="aoDigitarTelefonePedido(this.value)"
                                     class="w-full bg-stone-50 border border-stone-300 rounded-xl pl-3 pr-8 py-2.5 text-xs font-medium text-stone-800 focus:outline-none focus:border-amber-500 shadow-sm transition">
                                 <i class="fab fa-whatsapp absolute right-3 top-3 text-emerald-600 text-xs pointer-events-none"></i>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Autor automático do lançamento -->
+                    <div class="flex items-center justify-between px-3 py-2 bg-stone-50 rounded-xl border border-stone-200 text-[11px] text-stone-600">
+                        <span>Lançado por: <strong id="lbl-ovos-autor" class="text-stone-900">Sócio conectado</strong></span>
+                        <span class="text-[10px] text-stone-400">Registrado automaticamente</span>
                     </div>
 
                     <!-- Lado / Responsável pela Encomenda -->
@@ -646,23 +694,26 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-stone-700 mb-1">Status de Pagamento</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-stone-700">Status de Pagamento</label>
+                                <button type="button" onclick="salvarPadraoPagamentoOvos()" class="text-[10px] font-bold text-emerald-700 hover:underline" title="Salvar status e forma atuais como padrão">Salvar padrão</button>
+                            </div>
                             <select id="pedido-status-pagamento" onchange="alternarCampoFormaPagamento()"
                                 class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-amber-500">
-                                <option value="PENDENTE">❌ Não Pago (A receber)</option>
-                                <option value="PAGO">💵 Pago</option>
+                                <option value="PAGO" selected>💵 Pago</option>
+                                <option value="PENDENTE">⏳ Fiado / Não Pago (A receber)</option>
                             </select>
                         </div>
                     </div>
 
-                    <div id="box-forma-pagamento" class="hidden">
+                    <div id="box-forma-pagamento">
                         <label class="block text-xs font-bold text-stone-700 mb-1">Forma de Pagamento</label>
                         <select id="pedido-forma-pagamento"
                             class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-semibold text-stone-800 focus:outline-none focus:border-amber-500">
-                            <option value="PIX">Pix</option>
+                            <option value="PIX" selected>Pix</option>
                             <option value="DINHEIRO">Dinheiro em Espécie</option>
                             <option value="CARTAO">Cartão de Débito/Crédito</option>
-                            <option value="OUTRO">Outro / Fiado Acordado</option>
+                            <option value="OUTRO">Outro</option>
                         </select>
                     </div>
 
@@ -727,10 +778,18 @@
             </div>
 
             <!-- Busca de Clientes -->
-            <div class="relative">
-                <i class="fas fa-search absolute left-3 top-3 text-stone-400 text-xs"></i>
-                <input type="text" id="busca-cliente-fidelidade" oninput="renderizarClientesFidelidade()" placeholder="Buscar cliente por nome ou telefone..."
-                    class="w-full pl-9 pr-3 py-2.5 bg-white border border-stone-300 rounded-xl text-xs font-bold text-stone-800 focus:outline-none focus:border-amber-500 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 min-w-[200px]">
+                    <i class="fas fa-search absolute left-3 top-3 text-stone-400 text-xs"></i>
+                    <input type="text" id="busca-cliente-fidelidade" oninput="renderizarClientesFidelidade()" placeholder="Buscar cliente por nome ou telefone..."
+                        class="w-full pl-9 pr-3 py-2.5 bg-white border border-stone-300 rounded-xl text-xs font-bold text-stone-800 focus:outline-none focus:border-amber-500 shadow-sm">
+                </div>
+                <button type="button" onclick="abrirModalMesclarClientes()" class="px-3 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                    <i class="fas fa-code-merge"></i> Mesclar Duplicados
+                </button>
+                <button type="button" id="btn-desfazer-mesclagem" onclick="desfazerUltimaMesclagem()" class="hidden px-3 py-2.5 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-xs rounded-xl flex items-center gap-1.5 transition">
+                    <i class="fas fa-rotate-left"></i> Desfazer Mesclagem
+                </button>
             </div>
 
             <!-- Lista de Cartões de Fidelidade dos Clientes -->
@@ -792,6 +851,38 @@
     <!-- ═══════════════════════════════════════════════════════
          MODAIS DE APOIO
          ═══════════════════════════════════════════════════════ -->
+
+    <!-- Modal 5: Mesclar Clientes Duplicados (com Desfazer) -->
+    <div id="modal-mesclar-clientes" class="hidden fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="agro-card p-5 max-w-md w-full space-y-3.5 shadow-2xl fade-in">
+            <div class="flex items-center justify-between pb-2 border-b border-stone-100">
+                <h3 class="font-extrabold text-sm text-stone-900 flex items-center gap-2">
+                    <i class="fas fa-code-merge text-amber-600"></i> Mesclar Clientes Duplicados
+                </h3>
+                <button type="button" onclick="document.getElementById('modal-mesclar-clientes').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-[11px] text-stone-600">Todas as vendas, telefone e total de fidelidade serão preservados no Cliente Principal. Você poderá desfazer se precisar.</p>
+            <div class="space-y-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-emerald-800 mb-1">1. Cliente Principal (manter)</label>
+                    <select id="merge-cliente-principal" onchange="atualizarPreviaMesclagem()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-amber-800 mb-1">2. Cliente Duplicado (unir ao principal)</label>
+                    <select id="merge-cliente-duplicado" onchange="atualizarPreviaMesclagem()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800"></select>
+                </div>
+            </div>
+            <div id="merge-preview-box" class="p-3 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-700 space-y-1">
+                Selecione dois clientes para ver a prévia.
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="document.getElementById('modal-mesclar-clientes').classList.add('hidden')" class="w-1/3 py-2.5 bg-stone-100 text-stone-700 font-bold text-xs rounded-xl">Cancelar</button>
+                <button type="button" onclick="confirmarMesclagemClientes()" class="w-2/3 py-2.5 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-md">Confirmar Mesclagem</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Modal 1: Entrega de Brinde de Fidelidade -->
     <div id="modal-entregar-brinde" class="hidden fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1106,8 +1197,28 @@
          ═══════════════════════════════════════════════════════ -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, doc, getDocs, addDoc, setDoc, deleteDoc, serverTimestamp, query, orderBy, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, collection, doc, getDocs, addDoc, setDoc, deleteDoc, writeBatch, serverTimestamp, query, orderBy, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signInWithPopup, signInAnonymously, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { formatCurrencyBRL } from "./finance-utils.js";
+        import {
+            canAccessModule,
+            fetchUserRole,
+            renderRoleBlockedOverlay,
+            moveToTrash
+        } from "./core-platform.js";
+        import {
+            DEFAULT_PAYMENT_CONFIG,
+            normalizePhoneDigits,
+            getCustomerUniqueKey,
+            findExistingCustomer,
+            searchCustomersFast,
+            buildConsolidatedCustomers,
+            buildCustomerMergePlan,
+            buildOpenReceivablesList,
+            detectPartnerSideFromUser,
+            normalizeEggProduction,
+            summarizeEggProductionMonth
+        } from "./eggs-utils.js";
 
         const firebaseConfig = window.globalFirebaseConfig || {
             apiKey: "AIzaSyB-B9s9lH62xvt9TKCMwvUbtQFPlwWIU7c",
@@ -1127,11 +1238,17 @@
         const PATH_VENDAS = `artifacts/${appId}/public/data/egg_sales`;
         const PATH_CLIENTES = `artifacts/${appId}/public/data/egg_customers`;
         const PATH_CONFIG = `artifacts/${appId}/public/data/egg_config`;
+        const PATH_PRODUCAO = `artifacts/${appId}/public/data/egg_production`;
 
         window.vendasOvos = [];
         window.clientesFidelidade = [];
+        window.clientesConsolidados = [];
+        window.producaoOvos = [];
         window.metasFidelidade = { meta_30: 30, meta_12: 12, meta_10: 10 };
         window.precosPadrao = { preco_30: 30.00, preco_12: 12.00, preco_10: 10.00 };
+        window.padraoPagamento = { ...DEFAULT_PAYMENT_CONFIG };
+        window.ultimoSnapshotMesclagem = null;
+        window.usuarioAtualOvos = null;
         let chartVendas = null;
         let clienteSelecionadoParaBrinde = null;
         let tipoBrindeSelecionado = '30';
@@ -1170,24 +1287,17 @@
         };
 
         window.fazerLoginAnonimo = () => {
-            signInAnonymously(auth).then(() => {
-                showToast("Acesso direto ativado!", "success");
-            }).catch(err => {
-                let msg = err.message;
-                if (err.code === 'auth/admin-restricted-operation') {
-                    msg = "Login anônimo está desativado no Firebase Console. Use o login com o Google ou ative 'Anônimo' no Console.";
-                }
-                const el = document.getElementById('login-error');
-                if (el) {
-                    el.innerText = msg;
-                    el.classList.remove('hidden');
-                }
-                showToast("Aviso: " + msg, "warning");
-            });
+            showToast("Login anônimo desativado por segurança. Entre com sua conta Google.", "error");
         };
 
-        onAuthStateChanged(auth, user => {
-            if (user) {
+        onAuthStateChanged(auth, async user => {
+            if (user && !user.isAnonymous) {
+                const role = await fetchUserRole(db, appId, user, { doc, getDoc });
+                if (!canAccessModule(role, 'ovos')) {
+                    document.getElementById('tela-login').classList.add('hidden');
+                    renderRoleBlockedOverlay('Venda de Ovos', role);
+                    return;
+                }
                 document.getElementById('tela-login').classList.add('hidden');
                 if (user.photoURL) document.getElementById('user-avatar').src = user.photoURL;
                 definirDataEntrega('proximo_domingo');
@@ -1511,6 +1621,12 @@
                             preco_12: (d.preco_12 !== undefined) ? Number(d.preco_12) : 12.00,
                             preco_10: (d.preco_10 !== undefined) ? Number(d.preco_10) : 10.00
                         };
+                        if (d.padrao_pagamento) {
+                            window.padraoPagamento = {
+                                status_pagamento: d.padrao_pagamento.status_pagamento || DEFAULT_PAYMENT_CONFIG.status_pagamento,
+                                forma_pagamento: d.padrao_pagamento.forma_pagamento || DEFAULT_PAYMENT_CONFIG.forma_pagamento
+                            };
+                        }
                     } else {
                         window.precosPadrao = { preco_30: 30.00, preco_12: 12.00, preco_10: 10.00 };
                     }
@@ -1525,7 +1641,7 @@
                 if (el12) el12.innerText = window.metasFidelidade.meta_12;
                 if (el10) el10.innerText = window.metasFidelidade.meta_10;
 
-                // Se não estiver editando pedido existente, reflete os preços padrão nos inputs
+                // Se não estiver editando pedido existente, reflete os preços e pagamento padrão
                 if (!document.getElementById('pedido-edit-id')?.value) {
                     const elP30 = document.getElementById('preco-cartela-30');
                     const elP12 = document.getElementById('preco-duzia-12');
@@ -1533,6 +1649,8 @@
                     if (elP30) elP30.value = (window.precosPadrao.preco_30).toFixed(2);
                     if (elP12) elP12.value = (window.precosPadrao.preco_12).toFixed(2);
                     if (elP10) elP10.value = (window.precosPadrao.preco_10).toFixed(2);
+                    aplicarPadraoPagamentoFormulario();
+                    aplicarAutorELadoAutomatico();
                 }
 
                 // 2. Carregar Vendas
@@ -1548,8 +1666,22 @@
                 snapClientes.forEach(d => {
                     window.clientesFidelidade.push({ id: d.id, ...d.data() });
                 });
+                window.clientesConsolidados = buildConsolidatedCustomers(window.vendasOvos, window.clientesFidelidade);
+
+                // 4. Carregar Produção Diária de Ovos
+                try {
+                    const snapProd = await getDocs(collection(db, PATH_PRODUCAO));
+                    const prods = [];
+                    snapProd.forEach(d => prods.push(normalizeEggProduction(d.id, d.data())));
+                    window.producaoOvos = prods;
+                } catch (errProd) {
+                    console.log("Sem produção diária ainda:", errProd);
+                    window.producaoOvos = [];
+                }
 
                 // Processar KPIs e Renderizar
+                renderizarProducaoDiariaOvos();
+                renderizarFiadosAbertos();
                 atualizarKPIsEncomendas();
                 aplicarFiltrosEncomendas();
                 renderizarClientesFidelidade();
@@ -2105,10 +2237,16 @@
             try {
                 const totalCartelasPontos = calc.q30 + calc.q12 + calc.q10;
 
+                const partnerInfo = detectPartnerSideFromUser(auth.currentUser);
+                const hojeIso = new Date().toISOString().split('T')[0];
+
                 const dadosPedido = {
                     cliente,
                     whatsapp,
+                    telefone_normalizado: normalizePhoneDigits(whatsapp),
                     responsavel,
+                    autor_nome: partnerInfo.autorNome,
+                    autor_email: partnerInfo.autorEmail,
                     data_entrega: dataEntrega,
                     qtd_cartela_30: calc.q30,
                     preco_cartela_30: calc.p30,
@@ -2122,6 +2260,7 @@
                     status_entrega: statusEntrega,
                     status_pagamento: statusPagamento,
                     forma_pagamento: statusPagamento === 'PAGO' ? formaPagamento : null,
+                    data_pagamento: statusPagamento === 'PAGO' ? (dataEntrega || hojeIso) : null,
                     obs,
                     updated_at: new Date()
                 };
@@ -2295,19 +2434,301 @@
             }
         });
 
+        // --- PRODUÇÃO DIÁRIA DE OVOS ---
+        window.renderizarProducaoDiariaOvos = () => {
+            const hoje = new Date();
+            const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+            const inpData = document.getElementById('prod-ovos-data');
+            if (inpData && !inpData.value) inpData.value = hojeIso;
+
+            const resumoMes = summarizeEggProductionMonth(window.producaoOvos || [], hoje.getFullYear(), hoje.getMonth());
+            const regHoje = (window.producaoOvos || []).find(p => p.dateIso === hojeIso);
+
+            const lblHoje = document.getElementById('lbl-prod-ovos-hoje');
+            if (lblHoje) lblHoje.textContent = `Hoje: ${regHoje ? regHoje.quantidadeOvos : 0} ovos`;
+
+            const lblRes = document.getElementById('lbl-prod-ovos-resumo');
+            if (lblRes) {
+                lblRes.textContent = `Mês atual: ${resumoMes.totalOvos.toLocaleString('pt-BR')} ovos (${resumoMes.cartelas30} cartelas) • Média: ${resumoMes.mediaDia.toLocaleString('pt-BR')} ovos/dia`;
+            }
+
+            const listaRec = document.getElementById('lista-prod-ovos-recentes');
+            if (listaRec) {
+                const ultimos = [...(window.producaoOvos || [])].sort((a, b) => b.dateIso.localeCompare(a.dateIso)).slice(0, 6);
+                listaRec.innerHTML = ultimos.map(p => `
+                    <span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-900 font-mono font-bold" title="${p.obs || ''}">
+                        ${p.dataBr.slice(0, 5)}: ${p.quantidadeOvos} ovos
+                    </span>
+                `).join('');
+            }
+        };
+
+        window.salvarProducaoDiariaOvos = async (e) => {
+            e.preventDefault();
+            const dataIso = document.getElementById('prod-ovos-data').value;
+            const qtd = parseInt(document.getElementById('prod-ovos-qtd').value, 10);
+            const obs = (document.getElementById('prod-ovos-obs').value || '').trim();
+            if (!dataIso || Number.isNaN(qtd) || qtd < 0) return showToast("Informe data e quantidade de ovos.", "error");
+
+            const partnerInfo = detectPartnerSideFromUser(auth.currentUser);
+            try {
+                await setDoc(doc(db, PATH_PRODUCAO, dataIso), {
+                    data: dataIso,
+                    quantidade_ovos: qtd,
+                    obs,
+                    autor: partnerInfo.autorNome,
+                    updated_at: new Date()
+                }, { merge: true });
+                document.getElementById('prod-ovos-qtd').value = '';
+                document.getElementById('prod-ovos-obs').value = '';
+                showToast(`Produção de ${qtd} ovos salva!`, "success");
+                carregarOvosCompleto();
+            } catch (err) {
+                showToast("Erro ao salvar produção: " + err.message, "error");
+            }
+        };
+
+        // --- FIADOS EM ABERTO (PENDÊNCIAS DE COBRANÇA COM IDADE) ---
+        window.renderizarFiadosAbertos = () => {
+            const box = document.getElementById('card-fiados-abertos');
+            const lista = document.getElementById('lista-fiados-abertos');
+            const lblTotal = document.getElementById('lbl-fiados-total');
+            if (!box || !lista) return;
+
+            const fiados = buildOpenReceivablesList(window.vendasOvos || [], new Date());
+            if (fiados.count === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            if (lblTotal) lblTotal.textContent = `${fiados.count} em aberto • ${formatCurrencyBRL(fiados.totalValor)}`;
+
+            lista.innerHTML = fiados.items.map(f => `
+                <div class="flex items-center justify-between gap-2 p-2 bg-white rounded-xl border border-rose-200/80 text-xs">
+                    <div class="min-w-0">
+                        <span class="font-extrabold text-stone-900 block truncate">${f.cliente}</span>
+                        <span class="text-[10px] text-rose-700 font-bold">Entrega: ${f.dataEntrega} • ${f.idadeDias} ${f.idadeDias === 1 ? 'dia' : 'dias'} em aberto</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-mono font-black text-rose-800">${formatCurrencyBRL(f.valor)}</span>
+                        <button type="button" onclick="alternarStatusPagamento('${f.id}', 'PENDENTE')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold rounded-lg text-[10px]">
+                            Quitar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // --- PADRÃO DE PAGAMENTO CONFIGURÁVEL & AUTOR/LADO AUTOMÁTICO ---
+        function aplicarPadraoPagamentoFormulario() {
+            const cfg = window.padraoPagamento || DEFAULT_PAYMENT_CONFIG;
+            const selSt = document.getElementById('pedido-status-pagamento');
+            const selForma = document.getElementById('pedido-forma-pagamento');
+            if (selSt) selSt.value = cfg.status_pagamento;
+            if (selForma) selForma.value = cfg.forma_pagamento;
+            alternarCampoFormaPagamento();
+        }
+
+        function aplicarAutorELadoAutomatico() {
+            const info = detectPartnerSideFromUser(auth.currentUser);
+            const lblAutor = document.getElementById('lbl-ovos-autor');
+            if (lblAutor) lblAutor.textContent = info.autorNome;
+            const respAtual = document.getElementById('pedido-responsavel')?.value;
+            if (!respAtual && info.lado) {
+                selecionarResponsavelPedido(info.lado, true);
+            }
+        }
+
+        window.salvarPadraoPagamentoOvos = async () => {
+            const st = document.getElementById('pedido-status-pagamento').value;
+            const forma = document.getElementById('pedido-forma-pagamento').value;
+            window.padraoPagamento = { status_pagamento: st, forma_pagamento: forma };
+            try {
+                await setDoc(doc(db, PATH_CONFIG, "geral"), {
+                    padrao_pagamento: window.padraoPagamento
+                }, { merge: true });
+                showToast(`Padrão de pagamento salvo: ${st === 'PAGO' ? 'Pago (' + forma + ')' : 'Fiado'}.`, "success");
+            } catch (err) {
+                showToast("Erro ao salvar padrão: " + err.message, "error");
+            }
+        };
+
+        window.aoDigitarTelefonePedido = (val) => {
+            const digits = normalizePhoneDigits(val);
+            const badge = document.getElementById('badge-preenchimento-whats');
+            if (digits.length < 10) {
+                if (badge) badge.textContent = '';
+                return;
+            }
+            const existing = findExistingCustomer(window.clientesConsolidados || [], { whatsapp: val });
+            if (existing) {
+                const inpNome = document.getElementById('pedido-cliente');
+                if (inpNome && !inpNome.value.trim()) inpNome.value = existing.nome;
+                if (badge) badge.textContent = `✓ Cliente reconhecido (${existing.nome})`;
+                if (existing.responsavel) selecionarResponsavelPedido(existing.responsavel, true);
+            } else if (badge) {
+                badge.textContent = '';
+            }
+        };
+
+        // --- MESCLAR CLIENTES DUPLICADOS COM DESFAZER ---
+        window.abrirModalMesclarClientes = () => {
+            const clientes = window.clientesConsolidados || [];
+            if (clientes.length < 2) return showToast("É preciso ter ao menos 2 clientes para mesclar.", "info");
+
+            const opts = clientes.map(c => `<option value="${c.uniqueKey}">${c.nome}${c.whatsapp ? ' (' + c.whatsapp + ')' : ''} — ${c.totalPedidos} ped.</option>`).join('');
+            document.getElementById('merge-cliente-principal').innerHTML = opts;
+            document.getElementById('merge-cliente-duplicado').innerHTML = opts;
+            if (clientes.length >= 2) {
+                document.getElementById('merge-cliente-duplicado').selectedIndex = 1;
+            }
+            atualizarPreviaMesclagem();
+            document.getElementById('modal-mesclar-clientes').classList.remove('hidden');
+        };
+
+        window.atualizarPreviaMesclagem = () => {
+            const k1 = document.getElementById('merge-cliente-principal').value;
+            const k2 = document.getElementById('merge-cliente-duplicado').value;
+            const box = document.getElementById('merge-preview-box');
+            const c1 = (window.clientesConsolidados || []).find(c => c.uniqueKey === k1);
+            const c2 = (window.clientesConsolidados || []).find(c => c.uniqueKey === k2);
+
+            if (!c1 || !c2 || k1 === k2) {
+                box.innerHTML = '<span class="text-rose-600 font-bold">Selecione dois clientes diferentes.</span>';
+                return;
+            }
+            const plan = buildCustomerMergePlan(c1, c2, window.vendasOvos);
+            box.innerHTML = `
+                <p><strong>Principal:</strong> ${c1.nome} (${c1.totalPedidos} vendas • ${formatCurrencyBRL(c1.totalGasto)})</p>
+                <p><strong>Duplicado:</strong> ${c2.nome} (${c2.totalPedidos} vendas • ${formatCurrencyBRL(c2.totalGasto)})</p>
+                <p class="pt-1 border-t border-stone-200 text-emerald-800 font-bold">
+                    Resultado: ${plan.mergedCustomer.nome} • ${plan.mergedCustomer.totalPedidos} vendas preservadas • ${formatCurrencyBRL(plan.mergedCustomer.totalGasto)}
+                </p>
+            `;
+        };
+
+        window.confirmarMesclagemClientes = async () => {
+            const k1 = document.getElementById('merge-cliente-principal').value;
+            const k2 = document.getElementById('merge-cliente-duplicado').value;
+            const c1 = (window.clientesConsolidados || []).find(c => c.uniqueKey === k1);
+            const c2 = (window.clientesConsolidados || []).find(c => c.uniqueKey === k2);
+
+            if (!c1 || !c2 || k1 === k2) return showToast("Selecione dois clientes diferentes.", "error");
+
+            try {
+                const plan = buildCustomerMergePlan(c1, c2, window.vendasOvos);
+                const batch = writeBatch(db);
+
+                // Atualiza todas as vendas do duplicado para o cliente principal
+                plan.salesUpdates.forEach(u => {
+                    batch.set(doc(db, PATH_VENDAS, u.id), {
+                        cliente: u.cliente,
+                        whatsapp: u.whatsapp,
+                        telefone_normalizado: normalizePhoneDigits(u.whatsapp)
+                    }, { merge: true });
+                });
+
+                // Salva ficha consolidada do cliente principal
+                const primaryDocId = (c1.docIds && c1.docIds[0]) || getCustomerUniqueKey(plan.mergedCustomer);
+                batch.set(doc(db, PATH_CLIENTES, primaryDocId), {
+                    id: primaryDocId,
+                    nome: plan.mergedCustomer.nome,
+                    whatsapp: plan.mergedCustomer.whatsapp,
+                    telefone_normalizado: plan.mergedCustomer.phoneDigits,
+                    ajuste_30: plan.mergedCustomer.ajuste_30,
+                    ajuste_12: plan.mergedCustomer.ajuste_12,
+                    ajuste_10: plan.mergedCustomer.ajuste_10,
+                    brindes_entregues_30: plan.mergedCustomer.brindes_entregues_30,
+                    brindes_entregues_12: plan.mergedCustomer.brindes_entregues_12,
+                    brindes_entregues_10: plan.mergedCustomer.brindes_entregues_10,
+                    historico_brindes: plan.mergedCustomer.historico_brindes,
+                    updated_at: new Date()
+                }, { merge: true });
+
+                // Remove apenas a ficha duplicada redundante (vendas já foram preservadas)
+                plan.duplicateDocIds.forEach(dupDocId => {
+                    if (dupDocId !== primaryDocId) {
+                        batch.delete(doc(db, PATH_CLIENTES, dupDocId));
+                    }
+                });
+
+                await batch.commit();
+                window.ultimoSnapshotMesclagem = { ...plan.undoSnapshot, primaryDocId, duplicateDocIds: plan.duplicateDocIds };
+                document.getElementById('btn-desfazer-mesclagem')?.classList.remove('hidden');
+                document.getElementById('modal-mesclar-clientes').classList.add('hidden');
+                showToast(`Clientes mesclados! ${plan.salesUpdates.length} venda(s) preservada(s).`, "success");
+                carregarOvosCompleto();
+            } catch (err) {
+                showToast("Erro ao mesclar: " + err.message, "error");
+            }
+        };
+
+        window.desfazerUltimaMesclagem = async () => {
+            const snap = window.ultimoSnapshotMesclagem;
+            if (!snap) return showToast("Nenhuma mesclagem recente para desfazer.", "info");
+            if (!confirm("Deseja desfazer a última mesclagem e restaurar as vendas/clientes anteriores?")) return;
+
+            try {
+                const batch = writeBatch(db);
+                snap.salesBefore.forEach(s => {
+                    batch.set(doc(db, PATH_VENDAS, s.id), {
+                        cliente: s.cliente,
+                        whatsapp: s.whatsapp,
+                        telefone_normalizado: normalizePhoneDigits(s.whatsapp)
+                    }, { merge: true });
+                });
+
+                batch.set(doc(db, PATH_CLIENTES, snap.primaryDocId), {
+                    nome: snap.primaryBefore.nome,
+                    whatsapp: snap.primaryBefore.whatsapp,
+                    ajuste_30: snap.primaryBefore.ajuste_30 || 0,
+                    ajuste_12: snap.primaryBefore.ajuste_12 || 0,
+                    ajuste_10: snap.primaryBefore.ajuste_10 || 0,
+                    historico_brindes: snap.primaryBefore.historico_brindes || []
+                }, { merge: true });
+
+                const dupId = (snap.duplicateDocIds && snap.duplicateDocIds[0]) || getCustomerUniqueKey(snap.duplicateBefore);
+                if (dupId && dupId !== snap.primaryDocId) {
+                    batch.set(doc(db, PATH_CLIENTES, dupId), {
+                        id: dupId,
+                        nome: snap.duplicateBefore.nome,
+                        whatsapp: snap.duplicateBefore.whatsapp,
+                        ajuste_30: snap.duplicateBefore.ajuste_30 || 0,
+                        ajuste_12: snap.duplicateBefore.ajuste_12 || 0,
+                        ajuste_10: snap.duplicateBefore.ajuste_10 || 0,
+                        historico_brindes: snap.duplicateBefore.historico_brindes || []
+                    }, { merge: true });
+                }
+
+                await batch.commit();
+                window.ultimoSnapshotMesclagem = null;
+                document.getElementById('btn-desfazer-mesclagem')?.classList.add('hidden');
+                showToast("Mesclagem desfeita com sucesso!", "success");
+                carregarOvosCompleto();
+            } catch (err) {
+                showToast("Erro ao desfazer mesclagem: " + err.message, "error");
+            }
+        };
+
         async function atualizarFichaClienteFidelidade(nomeCliente, whatsapp, responsavel = '') {
-            if (!nomeCliente) return;
-            const chaveCliente = (nomeCliente || '').toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, ' ');
-            const clienteId = chaveCliente.replace(/[^A-Z0-9]/g, '_');
+            if (!nomeCliente && !whatsapp) return;
+            const existing = findExistingCustomer(window.clientesConsolidados || [], { nome: nomeCliente, whatsapp });
+            const phoneDigits = normalizePhoneDigits(whatsapp);
+            const clienteId = (existing?.docIds && existing.docIds[0])
+                || (phoneDigits.length >= 10 ? `TEL_${phoneDigits}` : getCustomerUniqueKey({ nome: nomeCliente, whatsapp }).replace(/[^A-Z0-9_]/g, '_'));
+
             const docRef = doc(db, PATH_CLIENTES, clienteId);
             const docSnap = await getDoc(docRef);
 
             let dados = {
                 id: clienteId,
-                nome: nomeCliente.trim(),
+                nome: (nomeCliente || existing?.nome || '').trim(),
                 updated_at: new Date()
             };
-            if (whatsapp) dados.whatsapp = whatsapp.trim();
+            if (whatsapp) {
+                dados.whatsapp = whatsapp.trim();
+                dados.telefone_normalizado = phoneDigits;
+            }
             const respNorm = normalizarResponsavel(responsavel);
             if (respNorm) dados.responsavel = respNorm;
 
@@ -2338,11 +2759,11 @@
             document.getElementById('qtd-duzia-12').value = '0';
             document.getElementById('qtd-dezena-10').value = '0';
             document.getElementById('pedido-status-entrega').value = 'ENCOMENDADO';
-            document.getElementById('pedido-status-pagamento').value = 'PENDENTE';
+            aplicarPadraoPagamentoFormulario();
+            aplicarAutorELadoAutomatico();
             document.getElementById('pedido-obs').value = '';
             document.getElementById('titulo-form-pedido').innerText = 'Registrar Nova Encomenda / Venda';
             document.getElementById('btn-salvar-pedido-texto').innerText = 'Salvar Encomenda de Ovos';
-            document.getElementById('box-forma-pagamento').classList.add('hidden');
             definirDataEntrega('proximo_domingo');
             calcularTotalPedido();
         };
@@ -2376,10 +2797,21 @@
         };
 
         window.excluirPedido = async (id) => {
-            if (!confirm("Deseja realmente apagar esta encomenda?")) return;
+            if (!confirm("Mover esta encomenda para a lixeira (restaurável por 30 dias)?")) return;
             try {
+                const venda = (window.vendasOvos || []).find(v => v.id === id);
+                if (venda) {
+                    await moveToTrash(db, appId, {
+                        modulo: 'Venda de Ovos',
+                        colecao: PATH_VENDAS,
+                        docId: id,
+                        resumo: `Ovos - ${venda.cliente || 'Cliente'} (${formatCurrencyBRL(venda.valor_total)})`,
+                        dados: venda,
+                        user: auth.currentUser
+                    }, { collection, addDoc });
+                }
                 await deleteDoc(doc(db, PATH_VENDAS, id));
-                showToast("Encomenda apagada.", "info");
+                showToast("Encomenda movida para a lixeira (30 dias).", "info");
                 carregarOvosCompleto();
             } catch (e) {
                 showToast("Erro ao excluir: " + e.message, "error");

@@ -166,6 +166,10 @@
             <button onclick="nav('saidas')" id="tab-nav-saidas" class="tab-subnav px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap transition active:scale-95 flex items-center gap-1.5">
                 <i class="fas fa-arrow-right-from-bracket text-[11px]"></i> Saídas & Baixas
             </button>
+            <button onclick="nav('saneamento')" id="tab-nav-saneamento" class="tab-subnav px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap transition active:scale-95 flex items-center gap-1.5">
+                <i class="fas fa-stethoscope text-[11px]"></i> Saneamento
+                <span id="badge-saneamento" class="hidden px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[9px] font-black">0</span>
+            </button>
             <button onclick="nav('diario')" id="tab-nav-diario" class="tab-subnav px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap transition active:scale-95 flex items-center gap-1.5">
                 <i class="fas fa-book-medical text-[11px]"></i> Diário & Vacinas
             </button>
@@ -178,18 +182,25 @@
         </div>
     </header>
 
-    <!-- TELA DE LOADING INICIAL -->
-    <div id="tela-login" class="fixed inset-0 z-[100] bg-stone-900/80 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="agro-card p-6 max-w-sm w-full text-center space-y-3">
-            <div class="w-12 h-12 rounded-full border-4 border-emerald-600 border-t-transparent animate-spin mx-auto"></div>
-            <h2 class="text-base font-extrabold text-stone-800">Conectando ao Rebanho...</h2>
-            <p class="text-xs text-stone-500">Sincronizando registros zootécnicos</p>
+    <!-- TELA DE LOGIN GOOGLE OBRIGATÓRIO (SEM LOGIN, NENHUM DADO APARECE) -->
+    <div id="tela-login" class="fixed inset-0 z-[100] bg-stone-900/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="agro-card p-6 max-w-sm w-full text-center space-y-4 bg-white">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl mx-auto">
+                <i class="fas fa-cow"></i>
+            </div>
+            <div>
+                <h2 class="text-base font-extrabold text-stone-900">Rebanho & Gado Pro</h2>
+                <p class="text-xs text-stone-500 mt-1">Acesso protegido. Faça login com sua conta Google autorizada para visualizar o rebanho.</p>
+            </div>
+            <button type="button" onclick="fazerLoginGoogleRebanho()" class="w-full py-3 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center gap-2">
+                <i class="fab fa-google text-amber-300"></i> Entrar com Google
+            </button>
             <p id="login-error" class="text-xs text-red-600 font-bold hidden"></p>
         </div>
     </div>
 
-    <!-- CONTEÚDO PRINCIPAL -->
-    <main id="conteudo-principal" class="max-w-5xl mx-auto px-4 -mt-1 w-full flex-grow space-y-4">
+    <!-- CONTEÚDO PRINCIPAL (OCULTO ATÉ AUTENTICAR) -->
+    <main id="conteudo-principal" class="hidden max-w-5xl mx-auto px-4 -mt-1 w-full flex-grow space-y-4">
 
         <!-- ═══════════════════════════════════════════════════════
              1. ABA: PAINEL / DASHBOARD
@@ -316,13 +327,14 @@
                 </div>
 
                 <!-- KPI 4: Alertas de Secagem -->
-                <div class="agro-card p-3.5 border-l-4 border-l-amber-600 flex flex-col justify-between">
+                <div class="agro-card p-3.5 border-l-4 border-l-amber-600 flex flex-col justify-between cursor-pointer hover:border-amber-500" onclick="nav('saneamento')">
                     <div>
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">Alertas Secagem</span>
                         <p class="text-2xl font-black text-amber-700 font-mono mt-1" id="kpi-alertas">0</p>
                     </div>
-                    <div class="mt-2 pt-2 border-t border-stone-100 text-[10px] font-bold text-amber-700 flex items-center gap-1">
-                        <i class="fas fa-clock-rotate-left text-[9px]"></i> &gt; 300 dias lact.
+                    <div class="mt-2 pt-2 border-t border-stone-100 text-[10px] font-bold text-amber-700 space-y-0.5">
+                        <div class="flex items-center gap-1"><i class="fas fa-clock-rotate-left text-[9px]"></i> &gt; 300 dias lact.</div>
+                        <div id="kpi-alertas-aviso" class="hidden text-[9px] text-stone-500 font-semibold"></div>
                     </div>
                 </div>
             </div>
@@ -711,14 +723,23 @@
             <div id="box-nasc" class="agro-card p-4 sm:p-5 border border-stone-200">
                 <form id="formNascimento" class="space-y-3">
                     <div>
-                        <label class="block text-xs font-bold text-stone-600 mb-1">Brinco / ID do Bezerro</label>
-                        <input type="text" id="cad-idBezerro" required placeholder="Ex: BEZ-01"
+                        <label class="block text-xs font-bold text-stone-600 mb-1">Mãe (buscar/selecionar no rebanho) *</label>
+                        <input type="text" id="cad-idMae" list="lista-maes-rebanho" required placeholder="Digite ou selecione o brinco da mãe (ex: 097)" oninput="aoSelecionarMaeNascimento()"
                             class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-sm font-bold font-mono text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <datalist id="lista-maes-rebanho"></datalist>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-stone-600 mb-1">Data do Parto</label>
-                        <input type="date" id="cad-data" required
-                            class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-semibold text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-stone-600 mb-1">ID / Brinco do Bezerro *</label>
+                            <input type="text" id="cad-idBezerro" required placeholder="Ex: F097"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-sm font-bold font-mono text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <span class="text-[10px] text-stone-400">Sugerido automaticamente: F + mãe</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-600 mb-1">Data do Parto *</label>
+                            <input type="date" id="cad-data" required onchange="atualizarAvisoPartoRetroativo()"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-semibold text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -726,15 +747,21 @@
                             <select id="cad-sexo" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-500">
                                 <option value="FEMEA">Fêmea</option>
                                 <option value="MACHO">Macho</option>
+                                <option value="A CONFIRMAR">A confirmar (pendência)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-stone-600 mb-1">Brinco da Mãe</label>
-                            <input type="text" id="cad-idMae" required placeholder="Ex: VACA-12"
-                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-sm font-bold font-mono text-stone-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <label class="block text-xs font-bold text-stone-600 mb-1">Peso ao nascer (kg - opcional)</label>
+                            <input type="number" step="0.1" min="0" id="cad-peso" placeholder="Ex: 34,5"
+                                class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold font-mono text-stone-800 focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
-                    <p class="text-[11px] text-stone-500 italic">* Ao salvar o nascimento, a mãe entrará automaticamente em lactação.</p>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-600 mb-1">Observações do Parto (opcional)</label>
+                        <textarea id="cad-obs" rows="2" placeholder="Ex: Parto normal no pasto, colostro tomado, pelagem..."
+                            class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-medium text-stone-800 resize-none focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                    <p id="aviso-parto-retroativo" class="text-[11px] text-stone-500 italic">* Nascimento recente (últimos 60 dias) ativa lactação na mãe automaticamente; partos retroativos exigem confirmação.</p>
                     <div class="pt-2 pb-6">
                         <button type="submit"
                             class="w-full hero-gradient text-white font-extrabold py-3.5 rounded-xl text-xs shadow-md transition active:scale-98 flex items-center justify-center gap-2">
@@ -806,6 +833,37 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════
+             4B. ABA: SANEAMENTO ASSISTIDO DO REBANHO
+             ═══════════════════════════════════════════════════════ -->
+        <div id="tela-saneamento" class="hidden space-y-4 fade-in">
+            <div class="agro-card p-4 border border-amber-200 bg-amber-50/60 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-stone-900 flex items-center gap-2">
+                        <i class="fas fa-stethoscope text-amber-700"></i> Saneamento Assistido do Rebanho
+                    </h2>
+                    <p class="text-xs text-stone-600 mt-0.5">Lista pendências de datas N/D, lactação/seca &gt; 450 dias, sexo a confirmar e baixas sem data/valor. Corrija item a item sem apagar histórico.</p>
+                </div>
+                <select id="filtro-saneamento" onchange="renderizarSaneamento()" class="bg-white border border-amber-300 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 focus:outline-none">
+                    <option value="ALL">Todas as pendências</option>
+                    <option value="DATA_ND">Data N/D</option>
+                    <option value="STAGE_OVER_450">Lactação / Seca &gt; 450 dias</option>
+                    <option value="SEXO_PENDENTE">Sexo pendente / A confirmar</option>
+                    <option value="BAIXA_SEM_DATA">Baixa sem data</option>
+                    <option value="VENDA_SEM_VALOR">Venda sem valor estruturado</option>
+                </select>
+            </div>
+
+            <div id="lista-saneamento" class="space-y-2.5">
+                <!-- Preenchido via JS -->
+            </div>
+
+            <div id="msg-saneamento-limpo" class="hidden agro-card p-8 text-center text-stone-500 text-xs">
+                <i class="fas fa-circle-check text-3xl text-emerald-600 mb-2 block"></i>
+                Nenhuma pendência encontrada neste filtro!
             </div>
         </div>
 
@@ -910,37 +968,143 @@
         </div>
     </div>
 
-    <!-- Modal 4: Baixa / Saída do Animal -->
+    <!-- Modal 4: Baixa / Saída do Animal (com campos estruturados de Venda) -->
     <div id="modal-excluir" class="hidden fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="agro-card p-5 max-w-sm w-full space-y-3 shadow-2xl fade-in">
+        <div class="agro-card p-5 max-w-md w-full max-h-[90vh] overflow-y-auto space-y-3 shadow-2xl fade-in">
             <h3 class="text-sm font-extrabold text-rose-700 flex items-center gap-2">
                 <i class="fas fa-arrow-right-from-bracket"></i> Saída do Rebanho (Baixa)
             </h3>
             <p class="text-xs text-stone-500">Animal: <strong id="lbl-id-excluir" class="text-stone-800 font-mono"></strong></p>
             <input type="hidden" id="input-id-excluir">
-            <div>
-                <label class="block text-[11px] font-bold text-stone-600 mb-1">Motivo da Saída</label>
-                <select id="input-motivo-excluir" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none">
-                    <option value="MORTO">🔴 Morte Natural / Doença / Acidente</option>
-                    <option value="VENDIDO">🟡 Venda Comercial / Descarte</option>
-                    <option value="ROUBO">🛡️ Roubo / Extravio / Desaparecido</option>
-                    <option value="ABATE">🍖 Abate / Consumo</option>
-                    <option value="TRANSFERENCIA">🔄 Transferência</option>
-                    <option value="OUTRO">⚪ Outro Motivo</option>
-                </select>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">Motivo da Saída *</label>
+                    <select id="input-motivo-excluir" onchange="aoMudarMotivoBaixa()" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none">
+                        <option value="MORTO">🔴 Morte</option>
+                        <option value="VENDIDO">🟡 Venda</option>
+                        <option value="DESCARTE">🟠 Descarte</option>
+                        <option value="ROUBO">🛡️ Roubo / Extravio</option>
+                        <option value="ABATE">🍖 Abate / Consumo</option>
+                        <option value="TRANSFERENCIA">🔄 Transferência</option>
+                        <option value="OUTRO">⚪ Outro Motivo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">Data da Baixa *</label>
+                    <input type="date" id="input-data-excluir" required class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none">
+                </div>
             </div>
-            <div>
-                <label class="block text-[11px] font-bold text-stone-600 mb-1">Data da Saída / Ocorrência</label>
-                <input type="date" id="input-data-excluir" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none">
+
+            <!-- Campos estruturados de Venda (alimentam o Financeiro automaticamente) -->
+            <div id="box-venda-estruturada" class="hidden p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
+                <span class="text-[10px] font-black uppercase text-emerald-900 block">Dados Estruturados da Venda (integra ao Financeiro)</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-600 mb-1">Peso Bruto (kg)</label>
+                        <input type="number" step="0.1" min="0" id="input-venda-peso" oninput="recalcularVendaBaixa()" placeholder="Ex: 420" class="w-full bg-white border border-emerald-300 rounded-lg p-2 text-xs font-bold font-mono text-stone-800">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-600 mb-1">Preço da Arroba (R$/@)</label>
+                        <input type="number" step="0.01" min="0" id="input-venda-arroba" oninput="recalcularVendaBaixa()" placeholder="Ex: 350.00" class="w-full bg-white border border-emerald-300 rounded-lg p-2 text-xs font-bold font-mono text-stone-800">
+                    </div>
+                </div>
+                <p id="lbl-venda-calculo" class="text-[11px] font-mono font-bold text-emerald-800">Arroba líquida: peso ÷ 30 × preço/@</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-600 mb-1">Valor Total (R$) *</label>
+                        <input type="number" step="0.01" min="0" id="input-venda-total" placeholder="0,00" class="w-full bg-white border border-emerald-300 rounded-lg p-2 text-xs font-black font-mono text-emerald-900">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-600 mb-1">Recebimento</label>
+                        <select id="input-venda-recebimento" class="w-full bg-white border border-emerald-300 rounded-lg p-2 text-xs font-bold text-stone-800">
+                            <option value="PAGO">Pago</option>
+                            <option value="A RECEBER">A Receber</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-stone-600 mb-1">Comprador</label>
+                    <input type="text" id="input-venda-comprador" placeholder="Ex: Frigorífico / Sr. José" class="w-full bg-white border border-emerald-300 rounded-lg p-2 text-xs font-medium text-stone-800">
+                </div>
             </div>
+
             <div>
                 <label class="block text-[11px] font-bold text-stone-600 mb-1">Observações / Causa / Detalhes</label>
-                <input type="text" id="input-obs-excluir" placeholder="Ex: Picada de cobra, vendido para Sr. José, etc." class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-medium text-stone-800 focus:outline-none">
+                <input type="text" id="input-obs-excluir" placeholder="Ex: Picada de cobra, detalhes do lote, etc." class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-medium text-stone-800 focus:outline-none">
             </div>
             <div class="space-y-2 pt-2">
                 <button onclick="confirmarExclusao()" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-md transition">Confirmar Baixa do Animal</button>
                 <button onclick="confirmarExclusaoDefinitiva()" class="w-full py-2 text-[11px] text-stone-400 hover:text-red-600 font-semibold underline">Apagar Registro Definitivamente (Erro de Cadastro)</button>
                 <button onclick="document.getElementById('modal-excluir').classList.add('hidden')" class="w-full py-2 bg-stone-100 text-stone-700 font-bold text-xs rounded-xl">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 4B: Edição Rápida do Saneamento Assistido -->
+    <div id="modal-saneamento-item" class="hidden fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="agro-card p-5 max-w-md w-full space-y-3 shadow-2xl fade-in">
+            <h3 class="text-sm font-extrabold text-stone-900 flex items-center gap-2">
+                <i class="fas fa-wrench text-amber-600"></i> Corrigir Pendência — <span id="san-animal-id" class="font-mono text-emerald-800"></span>
+            </h3>
+            <p id="san-issue-label" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2 font-semibold"></p>
+            <input type="hidden" id="san-id-hidden">
+            <input type="hidden" id="san-type-hidden">
+
+            <div id="san-box-sexo" class="hidden">
+                <label class="block text-xs font-bold text-stone-600 mb-1">Classificação de Sexo</label>
+                <select id="san-sexo" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800">
+                    <option value="FEMEA">Fêmea</option>
+                    <option value="MACHO">Macho</option>
+                </select>
+            </div>
+
+            <div id="san-box-evento" class="hidden space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">Status Produtivo</label>
+                    <select id="san-status" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800">
+                        <option value="LACTAÇÃO">LACTAÇÃO</option>
+                        <option value="SECA">SECA</option>
+                        <option value="ATIVO">ATIVO</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">Data do Último Evento</label>
+                    <input type="date" id="san-data-evento" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800">
+                </div>
+                <label class="flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer">
+                    <input type="checkbox" id="san-data-desconhecida" class="rounded border-stone-300">
+                    <span>Marcar data como "desconhecida" (exclui de alertas/médias)</span>
+                </label>
+            </div>
+
+            <div id="san-box-baixa" class="hidden space-y-2.5">
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">Data da Baixa</label>
+                    <input type="date" id="san-data-saida" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-bold text-stone-800">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-600 mb-1">Peso Bruto (kg)</label>
+                        <input type="number" step="0.1" id="san-peso" oninput="recalcularVendaSaneamento()" class="w-full bg-stone-50 border border-stone-300 rounded-lg p-2 text-xs font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-600 mb-1">Preço / @ (R$)</label>
+                        <input type="number" step="0.01" id="san-arroba" oninput="recalcularVendaSaneamento()" class="w-full bg-stone-50 border border-stone-300 rounded-lg p-2 text-xs font-mono font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">Valor da Venda (R$)</label>
+                    <input type="number" step="0.01" id="san-valor-venda" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-mono font-black text-emerald-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-stone-600 mb-1">Comprador</label>
+                    <input type="text" id="san-comprador" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-medium">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="document.getElementById('modal-saneamento-item').classList.add('hidden')" class="w-1/3 py-2.5 bg-stone-100 font-bold text-xs rounded-xl text-stone-700">Cancelar</button>
+                <button onclick="salvarCorrecaoSaneamento()" class="w-2/3 py-2.5 hero-gradient font-extrabold text-xs rounded-xl text-white shadow-md">Salvar Correção</button>
             </div>
         </div>
     </div>
@@ -1122,7 +1286,17 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, collection, doc, writeBatch, getDocs, setDoc, addDoc, query, where, getDoc, deleteDoc, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-        import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { formatCurrencyBRL, formatDateBR } from "./finance-utils.js";
+        import { canAccessModule, fetchUserRole, renderRoleBlockedOverlay } from "./core-platform.js";
+        import {
+            calculateCattleSaleValue,
+            suggestCalfId,
+            shouldMotherEnterLactation,
+            validateStatusTransition,
+            evaluateLactationAlerts,
+            buildHerdSanitationList
+        } from "./herd-utils.js";
 
         // Credenciais do Banco Dedicado 'registro-animais'
         const firebaseConfig = {
@@ -1133,6 +1307,19 @@
             messagingSenderId: "343289114136",
             appId: "1:343289114136:web:d98ed164d8bbd3f7b9dd6d"
         };
+
+        const mainFirebaseConfig = window.globalFirebaseConfig || {
+            apiKey: "AIzaSyB-B9s9lH62xvt9TKCMwvUbtQFPlwWIU7c",
+            authDomain: "fazendawm-83f34.firebaseapp.com",
+            projectId: "fazendawm-83f34",
+            storageBucket: "fazendawm-83f34.firebasestorage.app",
+            messagingSenderId: "40894938435",
+            appId: "1:40894938435:web:1d8bdaf8f7869ecf7183f6"
+        };
+        const appMainAuth = initializeApp(mainFirebaseConfig, "mainAuthRebanho");
+        const authMain = getAuth(appMainAuth);
+        const dbMain = getFirestore(appMainAuth);
+        const googleProvider = new GoogleAuthProvider();
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
@@ -1147,18 +1334,46 @@
         let chartStatus = null;
         let chartNasc = null;
 
-        // Autenticação Automática
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                document.getElementById('tela-login').classList.add('hidden');
-                carregarDados();
-            } else {
-                signInAnonymously(auth).catch((error) => {
-                    console.error("Erro Auth:", error);
-                    const errEl = document.getElementById('login-error');
+        window.fazerLoginGoogleRebanho = async () => {
+            try {
+                googleProvider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(authMain, googleProvider);
+            } catch (error) {
+                const errEl = document.getElementById('login-error');
+                if (errEl) {
                     errEl.innerText = "Erro ao autenticar: " + error.message;
                     errEl.classList.remove('hidden');
-                });
+                }
+            }
+        };
+
+        // Autenticação Google obrigatória antes de exibir qualquer dado do rebanho
+        onAuthStateChanged(authMain, async (user) => {
+            const mainEl = document.getElementById('conteudo-principal');
+            const loginEl = document.getElementById('tela-login');
+            if (user && !user.isAnonymous) {
+                const appIdMain = mainFirebaseConfig.projectId || 'fazendawm-83f34';
+                const role = await fetchUserRole(dbMain, appIdMain, user, { doc, getDoc });
+                if (!canAccessModule(role, 'rebanho')) {
+                    if (loginEl) loginEl.classList.add('hidden');
+                    renderRoleBlockedOverlay('Rebanho & Gado Pro', role);
+                    return;
+                }
+                try {
+                    if (!auth.currentUser) await signInAnonymously(auth);
+                    if (loginEl) loginEl.classList.add('hidden');
+                    if (mainEl) mainEl.classList.remove('hidden');
+                    carregarDados();
+                } catch (error) {
+                    const errEl = document.getElementById('login-error');
+                    if (errEl) {
+                        errEl.innerText = "Erro ao conectar ao banco do rebanho: " + error.message;
+                        errEl.classList.remove('hidden');
+                    }
+                }
+            } else {
+                if (mainEl) mainEl.classList.add('hidden');
+                if (loginEl) loginEl.classList.remove('hidden');
             }
         });
 
@@ -1176,7 +1391,7 @@
 
         // Navegação de Abas
         window.nav = (tela) => {
-            ['dashboard', 'cadastro', 'lista', 'saidas', 'exportar', 'diario'].forEach(t => {
+            ['dashboard', 'cadastro', 'lista', 'saidas', 'saneamento', 'exportar', 'diario'].forEach(t => {
                 const el = document.getElementById('tela-' + t);
                 if (el) el.classList.add('hidden');
                 const btn = document.getElementById('tab-nav-' + t);
@@ -1194,6 +1409,16 @@
                 if (tela === 'saidas') {
                     if (window.animaisBaixados) renderizarSaidas();
                     else carregarDados();
+                }
+                if (tela === 'saneamento') {
+                    if (window.pendenciasSaneamento) renderizarSaneamento();
+                    else carregarDados();
+                }
+                if (tela === 'cadastro') {
+                    popularDatalistMaes();
+                    if (!document.getElementById('cad-data').value) {
+                        document.getElementById('cad-data').value = new Date().toISOString().split('T')[0];
+                    }
                 }
                 if (tela === 'diario') carregarDiario();
             }
@@ -1277,11 +1502,23 @@
                 // Rebanho Oficial Efetivo (Exclui substituições pendentes para NUNCA somar +1 animal repetido)
                 const rebanhoEfetivo = window.todosAnimais.filter(a => a.classificacao !== 'SUBSTITUICAO');
 
+                // Saneamento Assistido (badge e lista sempre atualizados)
+                window.pendenciasSaneamento = buildHerdSanitationList(window.todosAnimais, window.animaisBaixados, new Date());
+                const badgeSan = document.getElementById('badge-saneamento');
+                if (badgeSan) {
+                    if (window.pendenciasSaneamento.length > 0) {
+                        badgeSan.textContent = window.pendenciasSaneamento.length;
+                        badgeSan.classList.remove('hidden');
+                    } else {
+                        badgeSan.classList.add('hidden');
+                    }
+                }
+                popularDatalistMaes();
+
                 if (!document.getElementById('tela-dashboard').classList.contains('hidden')) {
                     atualizarAgendaSanitaria();
 
                     const lactacao = rebanhoEfetivo.filter(a => limpar(a.status_produtivo).includes('LACTA'));
-                    const secas = rebanhoEfetivo.filter(a => limpar(a.status_produtivo).includes('SECA'));
                     const bezerros = rebanhoEfetivo.filter(a => a.nascimento ? calcularMeses(a.nascimento) < 12 : limpar(a.categoria_manual).includes('BEZERRO'));
 
                     const totalM = rebanhoEfetivo.filter(a => a.tipo === 'MACHO').length;
@@ -1297,33 +1534,18 @@
                     document.getElementById('kpi-bezerros').innerText = bezerros.length;
                     document.getElementById('kpi-detalhe-bezerros').innerHTML = `<span><i class="fas fa-mars text-sky-600"></i> ${bezM}</span><span><i class="fas fa-venus text-rose-500"></i> ${bezF}</span>`;
 
-                    const alertas = [];
-                    const cronograma = [];
-                    const hoje = new Date();
-
-                    lactacao.forEach(a => {
-                        let dias = 0;
-                        let strDias = "Data N/D";
-                        if (a.data_evento) {
-                            dias = Math.floor((hoje - new Date(a.data_evento)) / 86400000);
-                            strDias = dias + " dias";
-                            if (dias > 300) alertas.push({ id: a.id, dias: dias });
+                    const avaliacao = evaluateLactationAlerts(rebanhoEfetivo, new Date());
+                    window.cronogramaGlobal = avaliacao.cronograma;
+                    document.getElementById('kpi-alertas').innerText = avaliacao.alertasSecagem.length;
+                    const elAviso = document.getElementById('kpi-alertas-aviso');
+                    if (elAviso) {
+                        if (avaliacao.ignoradosSemData > 0) {
+                            elAviso.textContent = `${avaliacao.ignoradosSemData} sem data/desconhecida fora do cálculo`;
+                            elAviso.classList.remove('hidden');
+                        } else {
+                            elAviso.classList.add('hidden');
                         }
-                        cronograma.push({ id: a.id, status: 'LACTAÇÃO', diasNum: dias, diasStr: strDias });
-                    });
-
-                    secas.forEach(a => {
-                        let dias = 0;
-                        let strDias = "Data N/D";
-                        if (a.data_evento) {
-                            dias = Math.floor((hoje - new Date(a.data_evento)) / 86400000);
-                            strDias = dias + " dias";
-                        }
-                        cronograma.push({ id: a.id, status: 'SECA', diasNum: dias, diasStr: strDias });
-                    });
-
-                    window.cronogramaGlobal = cronograma;
-                    document.getElementById('kpi-alertas').innerText = alertas.length;
+                    }
                     atualizarCronograma();
                     renderCharts(lactacao.length, rebanhoEfetivo.length - lactacao.length, rebanhoEfetivo.length, bezerros);
                 }
@@ -1334,6 +1556,10 @@
 
                 if (!document.getElementById('tela-saidas').classList.contains('hidden')) {
                     renderizarSaidas();
+                }
+
+                if (!document.getElementById('tela-saneamento').classList.contains('hidden')) {
+                    renderizarSaneamento();
                 }
 
                 if (manual) showToast("Dados do rebanho sincronizados!", "success");
@@ -1776,8 +2002,13 @@
         window.confirmarSecagem = async () => {
             const id = document.getElementById('input-id-secagem').value;
             const data = document.getElementById('input-data-secagem').value;
+            const animal = (window.todosAnimais || []).find(a => a.id === id);
+            const check = validateStatusTransition(animal?.status_produtivo, 'SECA', animal?.data_evento, data);
+            if (!check.valid) return showToast(check.warnings[0], "error");
+            if (check.warnings.length > 0 && !confirm(check.warnings.join('\n') + '\n\nDeseja continuar mesmo assim?')) return;
+
             try {
-                await setDoc(doc(db, PATH_ANIMAIS, id), { status_produtivo: "SECA", data_evento: data, data_secagem: data }, { merge: true });
+                await setDoc(doc(db, PATH_ANIMAIS, id), { status_produtivo: "SECA", data_evento: data, data_secagem: data, data_desconhecida: false }, { merge: true });
                 await addDoc(collection(db, PATH_HISTORICO), { animal_id: id, evento: "SECAGEM", data, obs: "Via App", created_at: new Date() });
                 document.getElementById('modal-secagem').classList.add('hidden');
                 showToast(`Secagem da vaca ${id} confirmada!`, "success");
@@ -1797,8 +2028,13 @@
         window.confirmarRetorno = async () => {
             const id = document.getElementById('input-id-retorno').value;
             const data = document.getElementById('input-data-retorno').value;
+            const animal = (window.todosAnimais || []).find(a => a.id === id);
+            const check = validateStatusTransition(animal?.status_produtivo, 'LACTAÇÃO', animal?.data_evento, data);
+            if (!check.valid) return showToast(check.warnings[0], "error");
+            if (check.warnings.length > 0 && !confirm(check.warnings.join('\n') + '\n\nDeseja continuar mesmo assim?')) return;
+
             try {
-                await setDoc(doc(db, PATH_ANIMAIS, id), { status_produtivo: "LACTAÇÃO", data_evento: data }, { merge: true });
+                await setDoc(doc(db, PATH_ANIMAIS, id), { status_produtivo: "LACTAÇÃO", data_evento: data, data_desconhecida: false }, { merge: true });
                 await addDoc(collection(db, PATH_HISTORICO), { animal_id: id, evento: "RE-ENTRADA LACTAÇÃO", data, obs: "Via App", created_at: new Date() });
                 document.getElementById('modal-retorno').classList.add('hidden');
                 showToast(`Vaca ${id} colocada em ordenha!`, "success");
@@ -1849,35 +2085,92 @@
             }
         };
 
-        // --- BAIXA E EXCLUSÃO ---
+        // --- BAIXA E VENDA ESTRUTURADA ---
+        window.aoMudarMotivoBaixa = () => {
+            const mot = document.getElementById('input-motivo-excluir').value;
+            const box = document.getElementById('box-venda-estruturada');
+            if (!box) return;
+            if (mot === 'VENDIDO' || mot === 'DESCARTE') box.classList.remove('hidden');
+            else box.classList.add('hidden');
+        };
+
+        window.recalcularVendaBaixa = () => {
+            const peso = document.getElementById('input-venda-peso').value;
+            const arroba = document.getElementById('input-venda-arroba').value;
+            const calc = calculateCattleSaleValue(peso, arroba);
+            const lbl = document.getElementById('lbl-venda-calculo');
+            const inpTotal = document.getElementById('input-venda-total');
+            if (calc.valorTotal > 0) {
+                if (lbl) lbl.textContent = `${calc.arrobasLiquidas.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} @ líquidas × ${formatCurrencyBRL(calc.precoArroba)} = ${formatCurrencyBRL(calc.valorTotal)}`;
+                if (inpTotal) inpTotal.value = calc.valorTotal.toFixed(2);
+            } else if (lbl) {
+                lbl.textContent = 'Arroba líquida: peso ÷ 30 × preço/@';
+            }
+        };
+
         window.abrirModalExcluir = (id) => {
             document.getElementById('lbl-id-excluir').innerText = id;
             document.getElementById('input-id-excluir').value = id;
             document.getElementById('input-data-excluir').value = new Date().toISOString().split('T')[0];
             document.getElementById('input-obs-excluir').value = '';
             document.getElementById('input-motivo-excluir').value = 'MORTO';
+            document.getElementById('input-venda-peso').value = '';
+            document.getElementById('input-venda-arroba').value = '';
+            document.getElementById('input-venda-total').value = '';
+            document.getElementById('input-venda-comprador').value = '';
+            document.getElementById('input-venda-recebimento').value = 'PAGO';
+            aoMudarMotivoBaixa();
             document.getElementById('modal-excluir').classList.remove('hidden');
         };
 
         window.confirmarExclusao = async () => {
             const id = document.getElementById('input-id-excluir').value;
             const mot = document.getElementById('input-motivo-excluir').value;
-            const data = document.getElementById('input-data-excluir').value || new Date().toISOString().split('T')[0];
+            const data = document.getElementById('input-data-excluir').value;
             const obs = document.getElementById('input-obs-excluir').value.trim();
 
-            try {
-                await setDoc(doc(db, PATH_ANIMAIS, id), {
-                    status_produtivo: mot,
-                    status: 'Baixado',
-                    data_saida: data,
-                    obs_saida: obs
-                }, { merge: true });
+            if (!data) return showToast("Informe a data obrigatória da baixa.", "error");
 
+            const isVenda = mot === 'VENDIDO' || mot === 'DESCARTE';
+            const peso = parseFloat(document.getElementById('input-venda-peso').value) || 0;
+            const arroba = parseFloat(document.getElementById('input-venda-arroba').value) || 0;
+            const calc = calculateCattleSaleValue(peso, arroba);
+            const valorTotal = parseFloat(document.getElementById('input-venda-total').value) || calc.valorTotal || 0;
+            const comprador = document.getElementById('input-venda-comprador').value.trim();
+            const recebimento = document.getElementById('input-venda-recebimento').value || 'PAGO';
+
+            if (mot === 'VENDIDO' && valorTotal <= 0) {
+                if (!confirm("Venda sem valor estruturado informado. Deseja registrar mesmo assim (ficará pendente no Saneamento e no Financeiro)?")) return;
+            }
+
+            const payload = {
+                status_produtivo: mot,
+                status: 'Baixado',
+                data_saida: data,
+                obs_saida: obs
+            };
+
+            if (isVenda && valorTotal > 0) {
+                payload.valor_venda = valorTotal;
+                payload.peso_bruto_kg = peso || null;
+                payload.arrobas_liquidas = calc.arrobasLiquidas || null;
+                payload.preco_arroba = arroba || null;
+                payload.comprador = comprador;
+                payload.status_recebimento = recebimento;
+            }
+
+            const obsHistorico = isVenda && valorTotal > 0
+                ? `Venda ${formatCurrencyBRL(valorTotal)}${comprador ? ' • ' + comprador : ''} (${recebimento})${obs ? ' — ' + obs : ''}`
+                : (obs || `Baixa registrada (${mot})`);
+
+            try {
+                await setDoc(doc(db, PATH_ANIMAIS, id), payload, { merge: true });
                 await addDoc(collection(db, PATH_HISTORICO), {
                     animal_id: id,
                     evento: "BAIXA - " + mot,
                     data: data,
-                    obs: obs || `Baixa registrada (${mot})`,
+                    obs: obsHistorico,
+                    valor_venda: isVenda ? valorTotal : null,
                     created_at: new Date()
                 });
 
@@ -1890,7 +2183,12 @@
         };
 
         window.reativarAnimal = async (id) => {
-            if (!confirm(`Deseja REATIVAR o animal ${id} de volta ao rebanho ativo?\nEle voltará a aparecer na listagem principal.`)) return;
+            const animal = (window.animaisBaixados || []).find(a => a.id === id);
+            if (!confirm(`Deseja DESFAZER A BAIXA e reativar o animal ${id} de volta ao rebanho ativo?\nEsta ação ficará registrada na auditoria do histórico.`)) return;
+
+            const quem = auth.currentUser?.displayName || auth.currentUser?.email || auth.currentUser?.uid || 'Usuário';
+            const quandoIso = new Date().toISOString();
+            const anterior = `${animal?.status_produtivo || 'Baixado'} em ${animal?.data_saida || 'N/D'}`;
 
             try {
                 await setDoc(doc(db, PATH_ANIMAIS, id), {
@@ -1898,21 +2196,186 @@
                     status: 'Ativo',
                     data_saida: null,
                     motivo_saida: null,
-                    obs_saida: null
+                    obs_saida: null,
+                    valor_venda: null,
+                    ultima_reativacao_por: quem,
+                    ultima_reativacao_em: quandoIso
                 }, { merge: true });
 
                 await addDoc(collection(db, PATH_HISTORICO), {
                     animal_id: id,
-                    evento: "REATIVAÇÃO NO REBANHO",
+                    evento: "DESFAZER BAIXA / REATIVAÇÃO",
                     data: new Date().toISOString().split('T')[0],
-                    obs: "Animal retornado ao rebanho ativo.",
+                    obs: `Baixa desfeita por ${quem} em ${new Date().toLocaleString('pt-BR')} (anterior: ${anterior}).`,
+                    auditoria_usuario: quem,
+                    auditoria_timestamp: quandoIso,
                     created_at: new Date()
                 });
 
-                showToast(`Animal ${id} reativado com sucesso!`, "success");
+                showToast(`Baixa desfeita e animal ${id} reativado (auditado)!`, "success");
                 carregarDados();
             } catch (e) {
                 showToast("Erro ao reativar: " + e.message, "error");
+            }
+        };
+
+        // --- SANEAMENTO ASSISTIDO ---
+        window.renderizarSaneamento = () => {
+            const listaEl = document.getElementById('lista-saneamento');
+            const msgLimpo = document.getElementById('msg-saneamento-limpo');
+            const filtro = document.getElementById('filtro-saneamento')?.value || 'ALL';
+            if (!listaEl) return;
+
+            const issues = (window.pendenciasSaneamento || []).filter(i => filtro === 'ALL' || i.type === filtro);
+            listaEl.innerHTML = '';
+
+            if (issues.length === 0) {
+                msgLimpo.classList.remove('hidden');
+                return;
+            }
+            msgLimpo.classList.add('hidden');
+
+            issues.forEach((item, idx) => {
+                listaEl.innerHTML += `
+                    <div class="agro-card p-3.5 border border-stone-200 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-mono font-black text-xs text-stone-900">${item.id}</span>
+                                <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">${item.label}</span>
+                            </div>
+                            <p class="text-[11px] text-stone-500 mt-0.5 truncate">${item.detail}</p>
+                        </div>
+                        <button onclick="abrirModalSaneamento('${item.id}', '${item.type}')" class="px-3 py-1.5 hero-gradient text-white rounded-xl text-xs font-bold shrink-0">
+                            Corrigir
+                        </button>
+                    </div>`;
+            });
+        };
+
+        window.abrirModalSaneamento = (id, type) => {
+            const issue = (window.pendenciasSaneamento || []).find(i => i.id === id && i.type === type);
+            if (!issue) return;
+            const a = issue.animal || {};
+
+            document.getElementById('san-animal-id').textContent = id;
+            document.getElementById('san-issue-label').textContent = issue.label;
+            document.getElementById('san-id-hidden').value = id;
+            document.getElementById('san-type-hidden').value = type;
+
+            ['san-box-sexo', 'san-box-evento', 'san-box-baixa'].forEach(boxId => {
+                document.getElementById(boxId).classList.add('hidden');
+            });
+
+            if (type === 'SEXO_PENDENTE') {
+                document.getElementById('san-box-sexo').classList.remove('hidden');
+                document.getElementById('san-sexo').value = a.tipo === 'MACHO' ? 'MACHO' : 'FEMEA';
+            } else if (type === 'DATA_ND' || type === 'STAGE_OVER_450' || type === 'STATUS_INCOERENTE') {
+                document.getElementById('san-box-evento').classList.remove('hidden');
+                document.getElementById('san-status').value = a.status_produtivo || 'LACTAÇÃO';
+                document.getElementById('san-data-evento').value = a.data_evento || '';
+                document.getElementById('san-data-desconhecida').checked = Boolean(a.data_desconhecida);
+            } else {
+                document.getElementById('san-box-baixa').classList.remove('hidden');
+                document.getElementById('san-data-saida').value = a.data_saida || '';
+                document.getElementById('san-peso').value = a.peso_bruto_kg || '';
+                document.getElementById('san-arroba').value = a.preco_arroba || '';
+                document.getElementById('san-valor-venda').value = a.valor_venda || '';
+                document.getElementById('san-comprador').value = a.comprador || '';
+            }
+
+            document.getElementById('modal-saneamento-item').classList.remove('hidden');
+        };
+
+        window.recalcularVendaSaneamento = () => {
+            const calc = calculateCattleSaleValue(
+                document.getElementById('san-peso').value,
+                document.getElementById('san-arroba').value
+            );
+            if (calc.valorTotal > 0) {
+                document.getElementById('san-valor-venda').value = calc.valorTotal.toFixed(2);
+            }
+        };
+
+        window.salvarCorrecaoSaneamento = async () => {
+            const id = document.getElementById('san-id-hidden').value;
+            const type = document.getElementById('san-type-hidden').value;
+            const payload = {};
+
+            if (type === 'SEXO_PENDENTE') {
+                payload.tipo = document.getElementById('san-sexo').value;
+            } else if (type === 'DATA_ND' || type === 'STAGE_OVER_450' || type === 'STATUS_INCOERENTE') {
+                const desc = document.getElementById('san-data-desconhecida').checked;
+                const dt = document.getElementById('san-data-evento').value;
+                payload.status_produtivo = document.getElementById('san-status').value;
+                payload.data_desconhecida = desc;
+                if (!desc) {
+                    if (!dt) return showToast("Informe a data ou marque 'Data desconhecida'.", "error");
+                    payload.data_evento = dt;
+                }
+            } else {
+                const dtSaida = document.getElementById('san-data-saida').value;
+                const peso = parseFloat(document.getElementById('san-peso').value) || 0;
+                const arroba = parseFloat(document.getElementById('san-arroba').value) || 0;
+                const valor = parseFloat(document.getElementById('san-valor-venda').value) || 0;
+                const comprador = document.getElementById('san-comprador').value.trim();
+                if (dtSaida) payload.data_saida = dtSaida;
+                if (valor > 0) {
+                    payload.valor_venda = valor;
+                    if (peso > 0) payload.peso_bruto_kg = peso;
+                    if (arroba > 0) payload.preco_arroba = arroba;
+                    if (comprador) payload.comprador = comprador;
+                }
+            }
+
+            try {
+                await setDoc(doc(db, PATH_ANIMAIS, id), payload, { merge: true });
+                await addDoc(collection(db, PATH_HISTORICO), {
+                    animal_id: id,
+                    evento: "SANEAMENTO ASSISTIDO",
+                    data: new Date().toISOString().split('T')[0],
+                    obs: `Pendência corrigida (${type}).`,
+                    created_at: new Date()
+                });
+                document.getElementById('modal-saneamento-item').classList.add('hidden');
+                showToast(`Pendência do animal ${id} corrigida!`, "success");
+                carregarDados();
+            } catch (e) {
+                showToast("Erro ao corrigir: " + e.message, "error");
+            }
+        };
+
+        // --- HELPERS DE NASCIMENTO (BUSCA DE MÃE + SUGESTÃO F+MÃE + RETROATIVO) ---
+        function popularDatalistMaes() {
+            const dl = document.getElementById('lista-maes-rebanho');
+            if (!dl) return;
+            const femeas = (window.todosAnimais || []).filter(a => a.tipo !== 'MACHO' && a.classificacao !== 'SUBSTITUICAO');
+            dl.innerHTML = femeas.map(f => `<option value="${f.id}">${f.id} (${f.status_produtivo || 'Ativa'})</option>`).join('');
+        }
+
+        window.aoSelecionarMaeNascimento = () => {
+            const idMae = document.getElementById('cad-idMae').value.trim();
+            const inpBez = document.getElementById('cad-idBezerro');
+            if (idMae && inpBez && (!inpBez.dataset.manual || !inpBez.value)) {
+                inpBez.value = suggestCalfId(idMae);
+            }
+        };
+
+        const inpBezEl = document.getElementById('cad-idBezerro');
+        if (inpBezEl) {
+            inpBezEl.addEventListener('input', () => { inpBezEl.dataset.manual = '1'; });
+        }
+
+        window.atualizarAvisoPartoRetroativo = () => {
+            const dt = document.getElementById('cad-data').value;
+            const aviso = document.getElementById('aviso-parto-retroativo');
+            if (!aviso || !dt) return;
+            const rule = shouldMotherEnterLactation(dt, new Date());
+            if (rule.isRetroactive) {
+                aviso.className = 'text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 font-semibold';
+                aviso.textContent = `Parto retroativo (${rule.daysAgo} dias atrás): a mãe NÃO entrará em lactação automaticamente sem sua confirmação.`;
+            } else {
+                aviso.className = 'text-[11px] text-stone-500 italic';
+                aviso.textContent = '* Nascimento recente (últimos 60 dias): a mãe entrará automaticamente em lactação.';
             }
         };
 
@@ -2411,14 +2874,57 @@
             const idMae = document.getElementById('cad-idMae').value.toUpperCase().trim();
             const data = document.getElementById('cad-data').value;
             const sexo = document.getElementById('cad-sexo').value;
+            const peso = parseFloat(document.getElementById('cad-peso')?.value) || null;
+            const obs = (document.getElementById('cad-obs')?.value || '').trim();
+
+            const lactRule = shouldMotherEnterLactation(data, new Date());
+            let atualizarMaeLactacao = lactRule.autoLactation;
+            if (lactRule.isRetroactive) {
+                atualizarMaeLactacao = confirm(
+                    `Este parto é retroativo (${lactRule.daysAgo} dias atrás).\nDeseja alterar o status atual da mãe (${idMae}) para LACTAÇÃO? Clique em Cancelar para manter o status atual da mãe.`
+                );
+            }
 
             try {
-                await setDoc(doc(db, PATH_ANIMAIS, idBez), { id: idBez, tipo: sexo, nascimento: data, id_mae: idMae, status: 'Ativo' });
-                await setDoc(doc(db, PATH_ANIMAIS, idMae), { id: idMae, status_produtivo: 'LACTAÇÃO', data_evento: data }, { merge: true });
-                await addDoc(collection(db, PATH_HISTORICO), { animal_id: idMae, evento: "PARTO", data, obs: `Pariu ${idBez}`, created_at: new Date() });
+                const calfPayload = {
+                    id: idBez,
+                    tipo: sexo,
+                    nascimento: data,
+                    id_mae: idMae,
+                    status: 'Ativo'
+                };
+                if (peso) calfPayload.peso_nascimento = peso;
+                if (obs) calfPayload.obs = obs;
+
+                await setDoc(doc(db, PATH_ANIMAIS, idBez), calfPayload, { merge: true });
+
+                if (atualizarMaeLactacao) {
+                    await setDoc(doc(db, PATH_ANIMAIS, idMae), {
+                        id: idMae,
+                        status_produtivo: 'LACTAÇÃO',
+                        data_evento: data,
+                        data_desconhecida: false
+                    }, { merge: true });
+                }
+
+                const obsParto = [
+                    `Pariu ${idBez} (${sexo})`,
+                    peso ? `Peso: ${peso} kg` : '',
+                    obs
+                ].filter(Boolean).join(' • ');
+
+                await addDoc(collection(db, PATH_HISTORICO), {
+                    animal_id: idMae,
+                    evento: "PARTO",
+                    data,
+                    obs: obsParto,
+                    created_at: new Date()
+                });
 
                 showToast(`Parto registrado! Bezerro ${idBez} cadastrado.`, "success");
                 document.getElementById('formNascimento').reset();
+                const bezInput = document.getElementById('cad-idBezerro');
+                if (bezInput) delete bezInput.dataset.manual;
                 carregarDados();
             } catch (err) {
                 showToast(err.message, "error");

@@ -1,0 +1,26 @@
+{
+  "name": "fazendawm",
+  "version": "1.0.0",
+  "main": "backup.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wilksonac/fazendawmdejesus.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/wilksonac/fazendawmdejesus/issues"
+  },
+  "homepage": "https://github.com/wilksonac/fazendawmdejesus#readme",
+  "description": "",
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
+  }
+}

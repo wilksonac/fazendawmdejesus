@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#064e3b">
+    <title>Caixa de Pendências & Fechamento • Fazenda WM de Jesus</title>
+
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="firebase-config.js"></script>
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F7F6F2; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .hero-gradient { background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #0f766e 100%); }
+        .agro-card { background: #ffffff; border: 1px solid #e7e5e4; border-radius: 1.25rem; box-shadow: 0 4px 16px -2px rgba(6, 78, 59, 0.05); }
+        .tab-btn.active { background: #064e3b; color: #ffffff; font-weight: 800; }
+    </style>
+</head>
+
+<body class="min-h-full flex flex-col text-stone-800 pb-24">
+
+    <!-- LOGIN GOOGLE OBRIGATÓRIO -->
+    <div id="tela-login" class="fixed inset-0 z-50 bg-[#F7F6F2] flex items-center justify-center p-4">
+        <div class="agro-card max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+            <div class="w-14 h-14 rounded-2xl hero-gradient text-white flex items-center justify-center text-2xl mx-auto shadow-md">
+                <i class="fas fa-inbox"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-extrabold text-stone-900">Caixa de Pendências</h1>
+                <p class="text-xs text-stone-500 mt-1">Faça login com sua conta Google para acessar pendências e fechamento mensal.</p>
+            </div>
+            <button type="button" onclick="fazerLoginGoogle()" class="w-full py-3 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center gap-2">
+                <i class="fab fa-google text-amber-300"></i> Entrar com Google
+            </button>
+            <p id="login-error" class="text-xs text-rose-600 font-bold hidden"></p>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center">
+                    <i class="fas fa-arrow-left text-sm"></i>
+                </a>
+                <div>
+                    <h1 class="text-sm font-extrabold text-stone-900 leading-tight">Pendências & Fechamento Mensal</h1>
+                    <p class="text-[10px] text-stone-500 font-medium">Fazenda WM de Jesus • Visão dos 4 Sócios</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="carregarCaixaCompleta(true)" class="w-9 h-9 rounded-xl bg-stone-100 text-stone-600 hover:text-emerald-800 flex items-center justify-center" title="Sincronizar">
+                    <i id="icon-sync" class="fas fa-arrows-rotate text-sm"></i>
+                </button>
+                <img id="user-avatar" src="https://ui-avatars.com/api/?name=WM&background=064E3B&color=fff" class="w-8 h-8 rounded-xl object-cover border border-stone-200" alt="Usuário">
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-3 pb-2">
+            <div class="grid grid-cols-3 gap-1.5 p-1 bg-stone-100 rounded-xl text-xs font-semibold">
+                <button id="tab-nav-caixa" onclick="nav('caixa')" class="tab-btn active py-2 rounded-lg transition">
+                    <i class="fas fa-inbox mr-1"></i> Caixa (<span id="badge-total-caixa">0</span>)
+                </button>
+                <button id="tab-nav-relatorio" onclick="nav('relatorio')" class="tab-btn py-2 rounded-lg text-stone-600 transition">
+                    <i class="fas fa-file-lines mr-1"></i> Relatório
+                </button>
+                <button id="tab-nav-fechamento" onclick="nav('fechamento')" class="tab-btn py-2 rounded-lg text-stone-600 transition">
+                    <i class="fas fa-lock mr-1"></i> Fechamento
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="conteudo-principal" class="hidden max-w-4xl w-full mx-auto p-4 space-y-4 flex-1">
+
+        <!-- BARRA DE MÊS DE REFERÊNCIA -->
+        <div class="agro-card p-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-calendar-days text-emerald-800 text-sm"></i>
+                <span class="text-xs font-bold text-stone-700">Mês de Referência:</span>
+                <span id="badge-status-mes" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ABERTO</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="mudarMes(-1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs flex items-center justify-center">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <span id="lbl-periodo-ref" class="font-mono font-extrabold text-xs text-stone-900 min-w-[110px] text-center">--</span>
+                <button type="button" onclick="mudarMes(1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs flex items-center justify-center">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ABA 1: CAIXA DE PENDÊNCIAS ÚNICA -->
+        <section id="tela-caixa" class="space-y-4">
+            <!-- Resumo por Severidade + Data de Corte Configurável -->
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+                <div class="agro-card p-3 border-l-4 border-rose-600 bg-rose-50/40">
+                    <span class="text-[9px] font-black uppercase text-rose-800 block">Críticas (travam mês)</span>
+                    <span id="cnt-criticas" class="text-xl font-black font-mono text-rose-900">0</span>
+                </div>
+                <div class="agro-card p-3 border-l-4 border-amber-500 bg-amber-50/40">
+                    <span class="text-[9px] font-black uppercase text-amber-800 block">Atenção (semana)</span>
+                    <span id="cnt-atencao" class="text-xl font-black font-mono text-amber-900">0</span>
+                </div>
+                <div class="agro-card p-3 border-l-4 border-stone-500 bg-stone-50">
+                    <span class="text-[9px] font-black uppercase text-stone-600 block">Saneamento (grupos)</span>
+                    <span id="cnt-saneamento" class="text-xl font-black font-mono text-stone-800">0</span>
+                </div>
+            </div>
+
+            <div class="agro-card p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="text-[11px] font-bold text-stone-600">Corte operacional:</label>
+                    <input type="date" id="input-data-corte" onchange="aoMudarDataCorte()" class="bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800">
+                    <select id="filtro-modulo-caixa" onchange="renderizarCaixa()" class="bg-stone-50 border border-stone-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800">
+                        <option value="ALL">Todos os Módulos</option>
+                        <option value="Leite">Leite</option>
+                        <option value="Despesas">Despesas</option>
+                        <option value="Rebanho">Rebanho</option>
+                        <option value="Ovos">Ovos</option>
+                        <option value="Financeiro">Financeiro</option>
+                        <option value="Captura Externa">Captura Externa</option>
+                    </select>
+                </div>
+                <button type="button" onclick="abrirModalNovoRascunho()" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-xs rounded-xl flex items-center gap-1.5">
+                    <i class="fas fa-plus"></i> Rascunho Externo
+                </button>
+            </div>
+
+            <!-- 1. Caixa do Dia a Dia (Críticas + Atenção >= corte) -->
+            <div class="space-y-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-700 px-1">
+                    Caixa do Dia a Dia (Críticas + Atenção a partir do corte)
+                </h3>
+                <div id="lista-pendencias-caixa" class="space-y-2.5">
+                    <p class="text-center text-xs text-stone-400 py-8">Carregando pendências...</p>
+                </div>
+            </div>
+
+            <!-- 2. Saneamento Histórico Agrupado (não trava fechamento) -->
+            <details id="sec-saneamento-agrupado" class="agro-card overflow-hidden border border-stone-200">
+                <summary class="p-3.5 bg-stone-50 cursor-pointer flex items-center justify-between text-xs font-extrabold text-stone-800">
+                    <span><i class="fas fa-layer-group text-stone-500 mr-1.5"></i> Saneamento Histórico Agrupado (<span id="lbl-saneamento-resumo">0 grupos</span> — não trava fechamento)</span>
+                    <i class="fas fa-chevron-down text-stone-400"></i>
+                </summary>
+                <div id="lista-saneamento-grupos" class="p-3.5 space-y-2.5 border-t border-stone-100">
+                    <!-- 1 card por grupo com contagem e ação em lote -->
+                </div>
+            </details>
+
+            <!-- 3. Itens e Grupos Arquivados / Adiados (consultável e reversível) -->
+            <details id="sec-arquivados" class="agro-card overflow-hidden border border-stone-200">
+                <summary class="p-3.5 bg-stone-50 cursor-pointer flex items-center justify-between text-xs font-extrabold text-stone-700">
+                    <span><i class="fas fa-box-archive text-stone-500 mr-1.5"></i> Arquivados / Adiados (<span id="lbl-arquivados-qtd">0</span>)</span>
+                    <i class="fas fa-chevron-down text-stone-400"></i>
+                </summary>
+                <div id="lista-arquivados" class="p-3.5 space-y-2 border-t border-stone-100 text-xs">
+                    <!-- Consultável com botão Restaurar -->
+                </div>
+            </details>
+        </section>
+
+        <!-- ABA 2: RELATÓRIO MENSAL AUTOMÁTICO -->
+        <section id="tela-relatorio" class="hidden space-y-4">
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+                <div class="agro-card p-3.5 border-l-4 border-amber-500">
+                    <span class="text-[10px] font-black uppercase text-stone-500 block">Abertas no Mês</span>
+                    <span id="rel-abertas" class="text-2xl font-black font-mono text-amber-800">0</span>
+                </div>
+                <div class="agro-card p-3.5 border-l-4 border-emerald-600">
+                    <span class="text-[10px] font-black uppercase text-stone-500 block">Fechadas / Resolvidas</span>
+                    <span id="rel-fechadas" class="text-2xl font-black font-mono text-emerald-800">0</span>
+                </div>
+                <div class="agro-card p-3.5 border-l-4 border-rose-600">
+                    <span class="text-[10px] font-black uppercase text-stone-500 block">Envelhecidas (&gt;7d)</span>
+                    <span id="rel-envelhecidas" class="text-2xl font-black font-mono text-rose-700">0</span>
+                </div>
+            </div>
+
+            <div class="agro-card p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-100">
+                    <h3 class="text-xs font-extrabold text-stone-900">Resumo Automático para os 4 Sócios</h3>
+                    <button type="button" onclick="exportarRelatorioMensal()" class="px-3 py-1.5 hero-gradient text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                        <i class="fas fa-download"></i> Exportar (.txt)
+                    </button>
+                </div>
+                <pre id="rel-texto-previa" class="text-[11px] font-mono bg-stone-50 p-3 rounded-xl border border-stone-200 whitespace-pre-wrap text-stone-700 overflow-x-auto"></pre>
+            </div>
+        </section>
+
+        <!-- ABA 3: FECHAMENTO MENSAL -->
+        <section id="tela-fechamento" class="hidden space-y-4">
+            <div class="agro-card p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-stone-900">Fechamento Mensal (<span id="fech-periodo-lbl">--</span>)</h2>
+                        <p id="fech-status-detalhe" class="text-xs text-stone-500 mt-0.5">Verificando pendências...</p>
+                    </div>
+                    <span id="fech-badge-grande" class="px-3 py-1 rounded-full text-xs font-black uppercase bg-emerald-100 text-emerald-800">ABERTO</span>
+                </div>
+
+                <!-- Box quando ABERTO -->
+                <div id="box-fechar-mes" class="space-y-3">
+                    <div id="fech-lista-bloqueios" class="hidden p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-1"></div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Justificativa por escrito <span id="fech-just-req" class="text-rose-600">(obrigatória quando há pendências críticas)</span></label>
+                        <textarea id="input-justificativa-fechamento" rows="2" placeholder="Ex: Pendente apenas nota da cooperativa que chegará dia 05..." class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs text-stone-800"></textarea>
+                    </div>
+                    <button type="button" onclick="confirmarFechamentoMes()" class="w-full py-3 hero-gradient text-white font-extrabold text-xs rounded-xl shadow-md">
+                        <i class="fas fa-lock mr-1.5"></i> Fechar Mês (tornar somente leitura)
+                    </button>
+                </div>
+
+                <!-- Box quando FECHADO -->
+                <div id="box-mes-fechado" class="hidden space-y-3">
+                    <div class="p-3 bg-stone-900 text-white rounded-xl text-xs space-y-1">
+                        <p class="font-extrabold text-emerald-400"><i class="fas fa-shield-check mr-1"></i> Mês Fechado — Somente Leitura</p>
+                        <p id="fech-info-quem" class="text-stone-300"></p>
+                        <p id="fech-info-just" class="text-amber-300 italic"></p>
+                    </div>
+                    <button type="button" onclick="reabrirMesComAuditoria()" class="w-full py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs rounded-xl">
+                        <i class="fas fa-lock-open mr-1.5"></i> Reabrir Mês (com registro de auditoria)
+                    </button>
+                </div>
+
+                <!-- Histórico de Reaberturas -->
+                <div id="box-hist-reaberturas" class="hidden pt-3 border-t border-stone-100 space-y-1.5">
+                    <h4 class="text-xs font-extrabold text-stone-700">Auditoria de Reaberturas</h4>
+                    <div id="lista-hist-reaberturas" class="space-y-1.5 text-[11px]"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL NOVO RASCUNHO EXTERNO (WHATSAPP / MUSE) -->
+    <div id="modal-novo-rascunho" class="hidden fixed inset-0 z-50 bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="agro-card bg-white max-w-md w-full p-5 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between pb-2 border-b border-stone-100">
+                <h3 class="text-sm font-extrabold text-stone-900">Novo Rascunho de Lançamento</h3>
+                <button type="button" onclick="document.getElementById('modal-novo-rascunho').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="formRascunho" onsubmit="salvarNovoRascunho(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">Origem</label>
+                        <select id="draft-origem" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2 text-xs font-bold">
+                            <option value="WhatsApp">WhatsApp</option>
+                            <option value="Muse">Muse</option>
+                            <option value="Vaqueiro">Vaqueiro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-600 mb-1">Tipo</label>
+                        <select id="draft-tipo" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2 text-xs font-bold">
+                            <option value="leite">Leite</option>
+                            <option value="despesa">Despesa</option>
+                            <option value="nascimento">Nascimento</option>
+                            <option value="baixa">Baixa / Venda</option>
+                            <option value="ovos">Ovos</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">Resumo do fato *</label>
+                    <input type="text" id="draft-resumo" required placeholder="Ex: Leite 29/12 manhã 175 L, tarde 110 L" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-medium">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">Valor estimado (R$ - opcional)</label>
+                    <input type="number" step="0.01" id="draft-valor" placeholder="0,00" class="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-xs font-mono font-bold">
+                </div>
+                <button type="submit" class="w-full py-2.5 hero-gradient text-white font-extrabold text-xs rounded-xl">
+                    Adicionar à Caixa de Pendências
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signInWithPopup, signInAnonymously, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        import { MONTH_NAMES_PT, formatCurrencyBRL, normalizeDespesa } from "./finance-utils.js";
+        import { normalizeMilkEntry } from "./milk-utils.js";
+        import { enrichExpense } from "./expenses-utils.js";
+        import { buildConsolidatedCustomers } from "./eggs-utils.js";
+        import { ROLES, canAccessModule, fetchUserRole } from "./core-platform.js";
+        import {
+            SEVERITY,
+            getMonthKey,
+            getDefaultCutoffIso,
+            createDraftEntry,
+            transitionDraftStatus,
+            buildArchiveEntry,
+            buildUnifiedInbox,
+            buildMonthlyInboxReport,
+            exportMonthlyReportText,
+            evaluateMonthClosing,
+            buildCloseMonthPayload,
+            buildReopenMonthPayload
+        } from "./inbox-closing-utils.js";
+
+        const firebaseConfig = window.globalFirebaseConfig;
+        const animaisFirebaseConfig = {
+            apiKey: "AIzaSyDT93mKi2kTXKLxdQngup6D-czdu9_vTYk",
+            authDomain: "registro-animais.firebaseapp.com",
+            projectId: "registro-animais",
+            storageBucket: "registro-animais.firebasestorage.app",
+            messagingSenderId: "343289114136",
+            appId: "1:343289114136:web:d98ed164d8bbd3f7b9dd6d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+        const appId = firebaseConfig.projectId || 'fazendawm-83f34';
+
+        const appAnimais = initializeApp(animaisFirebaseConfig, "animaisAppInbox");
+        const dbAnimais = getFirestore(appAnimais);
+        const authAnimais = getAuth(appAnimais);
+
+        const hojeInit = new Date();
+        window.dataRef = new Date(hojeInit.getFullYear(), hojeInit.getMonth(), 1);
+        window.userRole = null;
+        window.inboxState = {
+            leite: [],
+            despesas: [],
+            animaisAtivos: [],
+            animaisBaixados: [],
+            vendasOvos: [],
+            clientesOvos: [],
+            rascunhos: [],
+            archivedMap: {},
+            closingsMap: {},
+            cutoffDateIso: null,
+            result: null,
+            pendencias: [],
+            relatorio: null
+        };
+
+        function showToast(msg, type = "info") {
+            const colors = { success: "#064e3b", error: "#dc2626", info: "#0284c7" };
+            Toastify({
+                text: msg,
+                duration: 3500,
+                gravity: "top",
+                position: "center",
+                style: { background: colors[type] || "#064e3b", borderRadius: "12px", fontWeight: "600", fontSize: "13px" }
+            }).showToast();
+        }
+
+        window.fazerLoginGoogle = async () => {
+            try {
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, provider);
+            } catch (err) {
+                const el = document.getElementById('login-error');
+                if (el) { el.textContent = err.message; el.classList.remove('hidden'); }
+            }
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            const loginEl = document.getElementById('tela-login');
+            const mainEl = document.getElementById('conteudo-principal');
+            if (user && !user.isAnonymous) {
+                window.userRole = await fetchUserRole(db, appId, user, { doc, getDoc });
+                if (user.photoURL) document.getElementById('user-avatar').src = user.photoURL;
+                if (loginEl) loginEl.classList.add('hidden');
+                if (mainEl) mainEl.classList.remove('hidden');
+
+                if (!canAccessModule(window.userRole, 'fechamento')) {
+                    document.getElementById('tab-nav-fechamento')?.classList.add('hidden');
+                }
+                await signInAnonymously(authAnimais).catch(() => {});
+                carregarCaixaCompleta();
+            } else {
+                if (mainEl) mainEl.classList.add('hidden');
+                if (loginEl) loginEl.classList.remove('hidden');
+            }
+        });
+
+        window.nav = (tela) => {
+            ['caixa', 'relatorio', 'fechamento'].forEach(t => {
+                document.getElementById('tela-' + t)?.classList.add('hidden');
+                document.getElementById('tab-nav-' + t)?.classList.remove('active');
+            });
+            document.getElementById('tela-' + tela)?.classList.remove('hidden');
+            document.getElementById('tab-nav-' + tela)?.classList.add('active');
+        };
+
+        window.mudarMes = (delta) => {
+            window.dataRef = new Date(window.dataRef.getFullYear(), window.dataRef.getMonth() + delta, 1);
+            window.inboxState.cutoffDateIso = getDefaultCutoffIso(window.dataRef.getFullYear(), window.dataRef.getMonth());
+            recalcularERenderizar();
+        };
+
+        window.aoMudarDataCorte = () => {
+            const val = document.getElementById('input-data-corte')?.value;
+            if (val) {
+                window.inboxState.cutoffDateIso = val;
+                recalcularERenderizar();
+            }
+        };
+
+        window.carregarCaixaCompleta = async (manual = false) => {
+            const icon = document.getElementById('icon-sync');
+            if (icon) icon.classList.add('fa-spin');
+
+            try {
+                // 1. Leite
+                const snapLeite = await getDocs(collection(db, `artifacts/${appId}/public/data/production_records`));
+                window.inboxState.leite = [];
+                snapLeite.forEach(d => window.inboxState.leite.push(normalizeMilkEntry(d.id, d.data())));
+
+                // 2. Despesas (apenas se dono)
+                window.inboxState.despesas = [];
+                if (canAccessModule(window.userRole, 'despesas')) {
+                    const snapDesp = await getDocs(collection(db, 'despesas'));
+                    snapDesp.forEach(d => window.inboxState.despesas.push(enrichExpense(normalizeDespesa(d.id, d.data()))));
+                }
+
+                // 3. Rebanho
+                window.inboxState.animaisAtivos = [];
+                window.inboxState.animaisBaixados = [];
+                try {
+                    const snapAnim = await getDocs(collection(dbAnimais, 'animais'));
+                    snapAnim.forEach(d => {
+                        const a = { id: d.id, ...d.data() };
+                        const st = String(a.status_produtivo || '').toUpperCase();
+                        const isBaixa = st.includes('VENDIDO') || st.includes('MORTO') || st.includes('ROUBO') || st.includes('ABATE') || a.data_saida != null || a.status === 'Baixado';
+                        if (isBaixa) window.inboxState.animaisBaixados.push(a);
+                        else window.inboxState.animaisAtivos.push(a);
+                    });
+                } catch (e) { console.warn("Rebanho indisponível:", e); }
+
+                // 4. Ovos (se permitido)
+                window.inboxState.vendasOvos = [];
+                window.inboxState.clientesOvos = [];
+                if (canAccessModule(window.userRole, 'ovos')) {
+                    try {
+                        const snapOvos = await getDocs(collection(db, `artifacts/${appId}/public/data/egg_sales`));
+                        snapOvos.forEach(d => window.inboxState.vendasOvos.push({ id: d.id, ...d.data() }));
+                        const snapCli = await getDocs(collection(db, `artifacts/${appId}/public/data/egg_customers`));
+                        const cliDocs = [];
+                        snapCli.forEach(d => cliDocs.push({ id: d.id, ...d.data() }));
+                        window.inboxState.clientesOvos = buildConsolidatedCustomers(window.inboxState.vendasOvos, cliDocs);
+                    } catch (e) { console.warn("Ovos indisponível:", e); }
+                }
+
+                // 5. Rascunhos externos
+                window.inboxState.rascunhos = [];
+                try {
+                    const snapDrafts = await getDocs(collection(db, `artifacts/${appId}/public/data/draft_entries`));
+                    snapDrafts.forEach(d => window.inboxState.rascunhos.push({ id: d.id, ...d.data() }));
+                } catch (e) {}
+
+                // 6. Arquivados / Adiados
+                window.inboxState.archivedMap = {};
+                try {
+                    const snapArch = await getDocs(collection(db, `artifacts/${appId}/public/data/inbox_archived`));
+                    snapArch.forEach(d => { window.inboxState.archivedMap[d.id] = d.data(); });
+                } catch (e) {}
+
+                // 7. Fechamentos mensais
+                window.inboxState.closingsMap = {};
+                try {
+                    const snapClose = await getDocs(collection(db, `artifacts/${appId}/public/data/monthly_closings`));
+                    snapClose.forEach(d => { window.inboxState.closingsMap[d.id] = d.data(); });
+                } catch (e) {}
+
+                if (!window.inboxState.cutoffDateIso) {
+                    window.inboxState.cutoffDateIso = getDefaultCutoffIso(window.dataRef.getFullYear(), window.dataRef.getMonth());
+                }
+
+                recalcularERenderizar();
+                if (manual) showToast("Caixa de pendências sincronizada!", "success");
+            } catch (err) {
+                showToast("Erro ao sincronizar: " + err.message, "error");
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        };
+
+        function recalcularERenderizar() {
+            const y = window.dataRef.getFullYear();
+            const m = window.dataRef.getMonth();
+            const key = getMonthKey(y, m);
+            const periodoLbl = `${MONTH_NAMES_PT[m]}/${y}`;
+            const cutoffIso = window.inboxState.cutoffDateIso || getDefaultCutoffIso(y, m);
+
+            document.getElementById('lbl-periodo-ref').textContent = periodoLbl;
+            document.getElementById('fech-periodo-lbl').textContent = periodoLbl;
+            const inpCorte = document.getElementById('input-data-corte');
+            if (inpCorte) inpCorte.value = cutoffIso;
+
+            const result = buildUnifiedInbox({
+                leite: window.inboxState.leite,
+                despesas: window.inboxState.despesas,
+                animaisAtivos: window.inboxState.animaisAtivos,
+                animaisBaixados: window.inboxState.animaisBaixados,
+                vendasOvos: window.inboxState.vendasOvos,
+                clientesOvos: window.inboxState.clientesOvos,
+                rascunhos: window.inboxState.rascunhos,
+                divergencias: [],
+                archivedMap: window.inboxState.archivedMap,
+                cutoffDateIso: cutoffIso,
+                year: y,
+                month: m,
+                referenceDate: new Date()
+            });
+
+            window.inboxState.result = result;
+            window.inboxState.pendencias = result.actionableItems;
+
+            window.inboxState.relatorio = buildMonthlyInboxReport({
+                pendenciasAbertas: result.actionableItems,
+                sanitationGroups: result.sanitationGroups,
+                rascunhos: window.inboxState.rascunhos,
+                year: y,
+                month: m
+            });
+
+            // Contador mostra SOMENTE críticas + atenção do mês corrente
+            document.getElementById('badge-total-caixa').textContent = result.counts.totalActionable;
+            document.getElementById('cnt-criticas').textContent = result.counts.critica;
+            document.getElementById('cnt-atencao').textContent = result.counts.atencao;
+            document.getElementById('cnt-saneamento').textContent = result.counts.saneamentoGroups;
+            document.getElementById('lbl-saneamento-resumo').textContent = `${result.counts.saneamentoGroups} grupo(s) • ${result.counts.saneamentoTotalItems} registros`;
+            document.getElementById('lbl-arquivados-qtd').textContent = result.counts.archived;
+
+            renderizarCaixa();
+            renderizarSaneamentoAgrupado();
+            renderizarArquivados();
+            renderizarRelatorio();
+            renderizarFechamento(key);
+        }
+
+        window.renderizarCaixa = () => {
+            const filtro = document.getElementById('filtro-modulo-caixa')?.value || 'ALL';
+            const lista = document.getElementById('lista-pendencias-caixa');
+            const itens = (window.inboxState.pendencias || []).filter(p => filtro === 'ALL' || p.modulo === filtro);
+
+            if (itens.length === 0) {
+                lista.innerHTML = '<div class="agro-card p-6 text-center text-stone-500 text-xs"><i class="fas fa-circle-check text-2xl text-emerald-600 mb-1.5 block"></i>Nenhuma pendência acionável neste filtro!</div>';
+                return;
+            }
+
+            lista.innerHTML = itens.map(p => {
+                const isCrit = p.severidade === SEVERITY.CRITICA;
+                const sevBadge = isCrit
+                    ? '<span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">CRÍTICA</span>'
+                    : '<span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">ATENÇÃO</span>';
+                const safeTitle = (p.titulo || '').replace(/'/g, '');
+                return `
+                <div class="agro-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-l-4 ${isCrit ? 'border-l-rose-600' : 'border-l-amber-500'}">
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${sevBadge}
+                            <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-stone-200 text-stone-800">${p.modulo}</span>
+                            <span class="text-[10px] font-mono text-stone-500">Desde ${p.desdeQuando} (${p.idadeDias}d)</span>
+                            <span class="text-[10px] font-bold text-emerald-800">• ${p.donoSugerido}</span>
+                        </div>
+                        <p class="text-xs font-extrabold text-stone-900">${p.titulo}</p>
+                        <p class="text-[11px] text-stone-500">${p.detalhe}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        ${p.valor !== null ? `<span class="font-mono font-black text-xs text-rose-700 mr-1">${formatCurrencyBRL(p.valor)}</span>` : ''}
+                        ${p.isDraft ? `
+                            <button type="button" onclick="decidirRascunho('${p.draftId}', 'confirmado')" class="px-3 py-1.5 hero-gradient text-white font-bold text-xs rounded-xl">Confirmar</button>
+                            <button type="button" onclick="decidirRascunho('${p.draftId}', 'recusado')" class="px-2.5 py-1.5 bg-stone-200 text-stone-700 font-bold text-xs rounded-xl">Recusar</button>
+                        ` : `
+                            <a href="${p.acaoUrl}" class="px-3 py-1.5 hero-gradient text-white font-bold text-xs rounded-xl inline-flex items-center gap-1">
+                                ${p.acaoLabel} <i class="fas fa-arrow-right text-[9px]"></i>
+                            </a>
+                            <button type="button" onclick="arquivarItemOuGrupo('${p.id}', '${safeTitle}', '${p.modulo}', false)" class="px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs rounded-xl" title="Arquivar com justificativa">
+                                <i class="fas fa-box-archive"></i>
+                            </button>
+                        `}
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        function renderizarSaneamentoAgrupado() {
+            const groups = window.inboxState.result?.sanitationGroups || [];
+            const box = document.getElementById('lista-saneamento-grupos');
+            if (!box) return;
+
+            if (groups.length === 0) {
+                box.innerHTML = '<p class="text-center text-xs text-stone-400 py-4">Nenhum grupo de saneamento histórico pendente.</p>';
+                return;
+            }
+
+            box.innerHTML = groups.map(g => {
+                const safeTitle = (g.titulo || '').replace(/'/g, '');
+                const previewItems = g.items.slice(0, 15).map(i => `<div class="text-[11px] text-stone-600">• <strong>${i.titulo}</strong> — ${i.detalhe}</div>`).join('');
+                const extra = g.items.length > 15 ? `<div class="text-[10px] text-stone-400 italic">... e mais ${g.items.length - 15} itens</div>` : '';
+                return `
+                <div class="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-stone-200 text-stone-700">${g.modulo}</span>
+                                <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">SANEAMENTO</span>
+                                ${g.totalValor ? `<span class="text-[11px] font-mono font-black text-rose-700">${formatCurrencyBRL(g.totalValor)}</span>` : ''}
+                            </div>
+                            <p class="text-xs font-extrabold text-stone-900 mt-0.5">${g.titulo}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                            <a href="${g.acaoUrl}" class="px-2.5 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-[11px] rounded-lg">${g.acaoLabel}</a>
+                            <button type="button" onclick="arquivarItemOuGrupo('${g.id}', '${safeTitle}', '${g.modulo}', true)" class="px-2.5 py-1.5 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-[11px] rounded-lg">Arquivar grupo</button>
+                            <button type="button" onclick="adiarGrupo('${g.id}', '${safeTitle}', '${g.modulo}')" class="px-2.5 py-1.5 bg-white border border-stone-300 text-stone-600 font-bold text-[11px] rounded-lg">Adiar 7d</button>
+                        </div>
+                    </div>
+                    <details class="text-xs">
+                        <summary class="text-[11px] font-bold text-stone-500 cursor-pointer hover:text-stone-800">Ver lista (${g.count} itens)</summary>
+                        <div class="mt-1.5 pl-2 space-y-0.5 border-l-2 border-stone-200">${previewItems}${extra}</div>
+                    </details>
+                </div>`;
+            }).join('');
+        }
+
+        function renderizarArquivados() {
+            const entries = window.inboxState.result?.archivedEntries || [];
+            const box = document.getElementById('lista-arquivados');
+            if (!box) return;
+            if (entries.length === 0) {
+                box.innerHTML = '<p class="text-center text-stone-400 py-3">Nenhum item ou grupo arquivado.</p>';
+                return;
+            }
+            box.innerHTML = entries.map(e => `
+                <div class="p-2.5 bg-stone-50 border border-stone-200 rounded-xl flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-stone-800 truncate">${e.titulo}</p>
+                        <p class="text-[10px] text-stone-500">Motivo: <em>${e.motivo}</em> • Por ${e.arquivado_por}${e.adiar_ate ? ' • Adiado até ' + e.adiar_ate : ''}</p>
+                    </div>
+                    <button type="button" onclick="restaurarArquivado('${e.key}')" class="px-2.5 py-1 bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 font-bold rounded-lg text-[11px] shrink-0">
+                        Voltar p/ caixa
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.arquivarItemOuGrupo = async (key, titulo, modulo, isGroup) => {
+            const motivo = prompt(`Arquivar "${titulo}" sem apagar dados originais.\nInforme o motivo/justificativa:`);
+            if (motivo === null) return;
+            try {
+                const entry = buildArchiveEntry({ key, titulo, modulo, isGroup, motivo, user: auth.currentUser });
+                await setDoc(doc(db, `artifacts/${appId}/public/data/inbox_archived`, key), entry, { merge: true });
+                window.inboxState.archivedMap[key] = entry;
+                showToast("Arquivado com justificativa!", "info");
+                recalcularERenderizar();
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        };
+
+        window.adiarGrupo = async (key, titulo, modulo) => {
+            const d = new Date(Date.now() + 7 * 86400000);
+            const adiarAteIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            try {
+                const entry = buildArchiveEntry({ key, titulo, modulo, isGroup: true, motivo: 'Adiado por 7 dias', user: auth.currentUser, adiarAteIso });
+                await setDoc(doc(db, `artifacts/${appId}/public/data/inbox_archived`, key), entry, { merge: true });
+                window.inboxState.archivedMap[key] = entry;
+                showToast(`Grupo adiado até ${adiarAteIso}.`, "info");
+                recalcularERenderizar();
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        };
+
+        window.restaurarArquivado = async (key) => {
+            try {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/inbox_archived`, key), { ativo: false }, { merge: true });
+                if (window.inboxState.archivedMap[key]) window.inboxState.archivedMap[key].ativo = false;
+                showToast("Item devolvido para a caixa!", "success");
+                recalcularERenderizar();
+            } catch (err) {
+                showToast("Erro ao restaurar: " + err.message, "error");
+            }
+        };
+
+        function renderizarRelatorio() {
+            const rel = window.inboxState.relatorio;
+            if (!rel) return;
+            document.getElementById('rel-abertas').textContent = rel.abertasNoMes.length;
+            document.getElementById('rel-fechadas').textContent = rel.fechadasNoMes.length;
+            document.getElementById('rel-envelhecidas').textContent = rel.envelhecidas.length;
+            document.getElementById('rel-texto-previa').textContent = exportMonthlyReportText(rel);
+        }
+
+        window.exportarRelatorioMensal = () => {
+            const rel = window.inboxState.relatorio;
+            if (!rel) return;
+            const blob = new Blob([exportMonthlyReportText(rel)], { type: 'text/plain;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `relatorio_pendencias_${rel.monthKey}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Relatório exportado!", "success");
+        };
+
+        function renderizarFechamento(monthKey) {
+            const closing = window.inboxState.closingsMap[monthKey];
+            const isClosed = Boolean(closing && closing.status === 'FECHADO');
+
+            const badgeTopo = document.getElementById('badge-status-mes');
+            const badgeGrande = document.getElementById('fech-badge-grande');
+            const boxFechar = document.getElementById('box-fechar-mes');
+            const boxFechado = document.getElementById('box-mes-fechado');
+            const boxBloq = document.getElementById('fech-lista-bloqueios');
+
+            if (isClosed) {
+                badgeTopo.textContent = 'FECHADO';
+                badgeTopo.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-stone-900 text-white';
+                badgeGrande.textContent = 'FECHADO';
+                badgeGrande.className = 'px-3 py-1 rounded-full text-xs font-black uppercase bg-stone-900 text-white';
+                boxFechar.classList.add('hidden');
+                boxFechado.classList.remove('hidden');
+                document.getElementById('fech-status-detalhe').textContent = 'Mês encerrado em modo somente leitura.';
+                document.getElementById('fech-info-quem').textContent = `Fechado por ${closing.fechado_por} em ${new Date(closing.fechado_em).toLocaleString('pt-BR')}`;
+                document.getElementById('fech-info-just').textContent = closing.justificativa ? `Justificativa: ${closing.justificativa}` : 'Fechado sem pendências críticas.';
+            } else {
+                badgeTopo.textContent = 'ABERTO';
+                badgeTopo.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                badgeGrande.textContent = 'ABERTO';
+                badgeGrande.className = 'px-3 py-1 rounded-full text-xs font-black uppercase bg-emerald-100 text-emerald-800';
+                boxFechar.classList.remove('hidden');
+                boxFechado.classList.add('hidden');
+
+                const evalClose = evaluateMonthClosing({
+                    year: window.dataRef.getFullYear(),
+                    month: window.dataRef.getMonth(),
+                    pendencias: window.inboxState.pendencias
+                });
+
+                if (evalClose.requiresJustification) {
+                    document.getElementById('fech-status-detalhe').textContent = `${evalClose.blockingCount} pendência(s) crítica(s) aberta(s) — justificativa obrigatória para fechar.`;
+                    boxBloq.classList.remove('hidden');
+                    boxBloq.innerHTML = `<strong>Pendências críticas abertas (${evalClose.blockingCount}):</strong>` +
+                        evalClose.blockingItems.slice(0, 6).map(i => `<div>• [${i.modulo}] ${i.titulo}</div>`).join('');
+                } else {
+                    document.getElementById('fech-status-detalhe').textContent = 'Nenhuma divergência crítica aberta. Pronto para fechar.';
+                    boxBloq.classList.add('hidden');
+                }
+            }
+
+            const hist = closing?.historico_reaberturas || [];
+            const boxHist = document.getElementById('box-hist-reaberturas');
+            const listaHist = document.getElementById('lista-hist-reaberturas');
+            if (hist.length > 0) {
+                boxHist.classList.remove('hidden');
+                listaHist.innerHTML = hist.map(h => `
+                    <div class="p-2 bg-stone-50 rounded-lg border border-stone-200">
+                        <strong>${h.quem}</strong> em ${new Date(h.quando).toLocaleString('pt-BR')} — <em>${h.motivo}</em>
+                    </div>
+                `).join('');
+            } else {
+                boxHist.classList.add('hidden');
+            }
+        }
+
+        window.confirmarFechamentoMes = async () => {
+            if (!canAccessModule(window.userRole, 'fechamento')) return showToast("Apenas sócios podem fechar o mês.", "error");
+            const y = window.dataRef.getFullYear();
+            const m = window.dataRef.getMonth();
+            const evalClose = evaluateMonthClosing({ year: y, month: m, pendencias: window.inboxState.pendencias });
+            const just = document.getElementById('input-justificativa-fechamento').value;
+
+            try {
+                const payload = buildCloseMonthPayload({
+                    year: y,
+                    month: m,
+                    user: auth.currentUser,
+                    justificativa: just,
+                    evaluation: evalClose
+                });
+                await setDoc(doc(db, `artifacts/${appId}/public/data/monthly_closings`, payload.monthKey), payload, { merge: true });
+                document.getElementById('input-justificativa-fechamento').value = '';
+                showToast(`Mês ${payload.monthKey} fechado com sucesso!`, "success");
+                carregarCaixaCompleta();
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        };
+
+        window.reabrirMesComAuditoria = async () => {
+            if (!canAccessModule(window.userRole, 'fechamento')) return showToast("Apenas sócios podem reabrir o mês.", "error");
+            const key = getMonthKey(window.dataRef.getFullYear(), window.dataRef.getMonth());
+            const existing = window.inboxState.closingsMap[key];
+            const motivo = prompt("Informe o motivo obrigatório para reabrir este mês (ficará na auditoria):");
+            if (motivo === null) return;
+
+            try {
+                const payload = buildReopenMonthPayload(existing, { user: auth.currentUser, motivo });
+                await setDoc(doc(db, `artifacts/${appId}/public/data/monthly_closings`, key), payload, { merge: true });
+                showToast(`Mês ${key} reaberto e auditado!`, "info");
+                carregarCaixaCompleta();
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        };
+
+        window.abrirModalNovoRascunho = () => document.getElementById('modal-novo-rascunho').classList.remove('hidden');
+
+        window.salvarNovoRascunho = async (e) => {
+            e.preventDefault();
+            const draft = createDraftEntry({
+                origem: document.getElementById('draft-origem').value,
+                autor: auth.currentUser?.displayName || auth.currentUser?.email || 'Sócio',
+                tipo: document.getElementById('draft-tipo').value,
+                resumo: document.getElementById('draft-resumo').value,
+                valor: document.getElementById('draft-valor').value ? parseFloat(document.getElementById('draft-valor').value) : null
+            });
+            try {
+                await addDoc(collection(db, `artifacts/${appId}/public/data/draft_entries`), draft);
+                document.getElementById('formRascunho').reset();
+                document.getElementById('modal-novo-rascunho').classList.add('hidden');
+                showToast("Rascunho adicionado à caixa!", "success");
+                carregarCaixaCompleta();
+            } catch (err) {
+                showToast("Erro ao salvar rascunho: " + err.message, "error");
+            }
+        };
+
+        window.decidirRascunho = async (draftId, nextStatus) => {
+            const draft = (window.inboxState.rascunhos || []).find(r => r.id === draftId);
+            if (!draft) return;
+            let motivo = '';
+            if (nextStatus === 'recusado') {
+                motivo = prompt("Motivo da recusa (opcional):") || '';
+            }
+            try {
+                const updated = transitionDraftStatus(draft, nextStatus, auth.currentUser, motivo);
+                await setDoc(doc(db, `artifacts/${appId}/public/data/draft_entries`, draftId), updated, { merge: true });
+                showToast(nextStatus === 'confirmado' ? "Rascunho confirmado!" : "Rascunho recusado.", "success");
+                carregarCaixaCompleta();
+            } catch (err) {
+                showToast("Erro: " + err.message, "error");
+            }
+        };
+    </script>
+</body>
+
+</html>

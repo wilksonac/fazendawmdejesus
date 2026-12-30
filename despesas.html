@@ -220,38 +220,39 @@
          ═══════════════════════════════════════════════════════ -->
     <main class="max-w-4xl w-full mx-auto p-4 space-y-4 flex-1 safe-bottom">
 
+        <!-- BARRA DE PERÍODO ÚNICA E COMPARTILHADA (RESUMO E EXTRATO) -->
+        <div id="barra-periodo-compartilhada" class="hidden agro-card p-3 flex flex-wrap items-center justify-between gap-2 border border-emerald-200/70">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-calendar-alt text-emerald-800 text-sm"></i>
+                <span class="text-xs font-bold text-stone-700">Período:</span>
+                <span id="lbl-periodo-ativo" class="text-[11px] font-extrabold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-full">--</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="filtro-ano" onchange="sincronizarFiltrosEFiltrar()" class="bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                    <!-- Preenchido via JS -->
+                </select>
+                <select id="filtro-mes" onchange="sincronizarFiltrosEFiltrar()" class="bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                    <option value="all">Ano Todo</option>
+                    <option value="0">Janeiro</option>
+                    <option value="1">Fevereiro</option>
+                    <option value="2">Março</option>
+                    <option value="3">Abril</option>
+                    <option value="4">Maio</option>
+                    <option value="5">Junho</option>
+                    <option value="6">Julho</option>
+                    <option value="7">Agosto</option>
+                    <option value="8">Setembro</option>
+                    <option value="9">Outubro</option>
+                    <option value="10">Novembro</option>
+                    <option value="11">Dezembro</option>
+                </select>
+            </div>
+        </div>
+
         <!-- ═══════════════════════════════════════════════════
              ABA 1: RESUMO & KPIS FINANCEIROS
              ═══════════════════════════════════════════════════ -->
         <section id="tela-resumo" class="hidden space-y-4 fade-in">
-            <!-- Barra de Seleção de Período Rápido -->
-            <div class="agro-card p-3 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-calendar-alt text-emerald-800 text-sm"></i>
-                    <span class="text-xs font-bold text-stone-700">Período de Análise:</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <select id="filtro-ano" onchange="filtrarDados()" class="bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-                        <!-- Preenchido via JS -->
-                    </select>
-                    <select id="filtro-mes" onchange="filtrarDados()" class="bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-                        <option value="all">Ano Todo</option>
-                        <option value="0">Janeiro</option>
-                        <option value="1">Fevereiro</option>
-                        <option value="2">Março</option>
-                        <option value="3">Abril</option>
-                        <option value="4">Maio</option>
-                        <option value="5">Junho</option>
-                        <option value="6">Julho</option>
-                        <option value="7">Agosto</option>
-                        <option value="8">Setembro</option>
-                        <option value="9">Outubro</option>
-                        <option value="10">Novembro</option>
-                        <option value="11">Dezembro</option>
-                    </select>
-                </div>
-            </div>
-
             <!-- Grade de 4 KPIs Financeiros -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <!-- KPI 1: Total Filtrado -->
@@ -290,18 +291,16 @@
                     <p id="kpi-maior-categoria-val" class="text-[10px] text-emerald-800 font-bold font-mono">R$ 0,00</p>
                 </div>
 
-                <!-- KPI 4: Pendências Extrato -->
-                <div class="agro-card p-3.5 space-y-1 cursor-pointer hover:border-amber-300" onclick="nav('conciliacao')">
+                <!-- KPI 4: Contas a Pagar no Período -->
+                <div class="agro-card p-3.5 space-y-1 cursor-pointer hover:border-amber-300" onclick="verAPagarNoExtrato()">
                     <div class="flex items-center justify-between text-stone-500">
-                        <span class="text-[11px] font-bold uppercase tracking-wider">Extrato Pend.</span>
-                        <div class="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center text-xs">
-                            <i class="fas fa-building-columns"></i>
+                        <span class="text-[11px] font-bold uppercase tracking-wider">A Pagar</span>
+                        <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs">
+                            <i class="fas fa-clock"></i>
                         </div>
                     </div>
-                    <p id="kpi-pendentes-extrato" class="text-lg font-black text-sky-800 font-mono tracking-tight">0</p>
-                    <p class="text-[10px] text-stone-400 font-medium flex items-center gap-1">
-                        <span>Ver no Banco</span> <i class="fas fa-chevron-right text-[8px]"></i>
-                    </p>
+                    <p id="kpi-a-pagar-valor" class="text-lg font-black text-amber-800 font-mono tracking-tight">R$ 0,00</p>
+                    <p id="kpi-a-pagar-qtd" class="text-[10px] text-stone-400 font-medium">0 pendentes</p>
                 </div>
             </div>
 
@@ -357,21 +356,29 @@
                 <!-- Linha 1: Campo de Busca com Ícone -->
                 <div class="relative">
                     <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
-                    <input type="text" id="filtro-busca" oninput="filtrarDados()" placeholder="Buscar por descrição, tipo ou fornecedor..." class="w-full pl-9 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-800 placeholder-stone-400 focus:outline-none focus:border-emerald-600">
+                    <input type="text" id="filtro-busca" oninput="sincronizarFiltrosEFiltrar()" placeholder="Buscar por descrição, tipo, autor ou fornecedor..." class="w-full pl-9 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-800 placeholder-stone-400 focus:outline-none focus:border-emerald-600">
                 </div>
 
-                <!-- Linha 2: Filtros de Categoria e Subcategoria -->
-                <div class="grid grid-cols-2 gap-2">
+                <!-- Linha 2: Filtros de Centro de Custo, Subcategoria e Status -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">Categoria</label>
-                        <select id="filtro-categoria" onchange="atualizarFiltroSubcategorias(); filtrarDados();" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-bold text-stone-800 focus:outline-none">
-                            <option value="all">Todas as Categorias</option>
+                        <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">Centro de Custo</label>
+                        <select id="filtro-categoria" onchange="atualizarFiltroSubcategorias(); sincronizarFiltrosEFiltrar();" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-bold text-stone-800 focus:outline-none">
+                            <option value="all">Todos os Centros</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">Subcategoria</label>
-                        <select id="filtro-subcategoria" onchange="filtrarDados()" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-bold text-stone-800 focus:outline-none">
+                        <select id="filtro-subcategoria" onchange="sincronizarFiltrosEFiltrar()" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-bold text-stone-800 focus:outline-none">
                             <option value="all">Todas as Subcategorias</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">Status</label>
+                        <select id="filtro-status" onchange="sincronizarFiltrosEFiltrar()" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-bold text-stone-800 focus:outline-none">
+                            <option value="all">Todos</option>
+                            <option value="PAGO">Pago</option>
+                            <option value="A PAGAR">A Pagar</option>
                         </select>
                     </div>
                 </div>
@@ -439,31 +446,81 @@
                     <input type="hidden" id="edit-doc-id">
                     <input type="hidden" id="conciliando-extrato-id">
 
-                    <!-- Linha 1: Data e Tipo de Pagamento -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Linha 1: Data, Status e Vencimento -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Data do Pagamento *</label>
+                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Data *</label>
                             <input type="date" id="inputData" required class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
                         </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Status *</label>
+                            <select id="inputStatusPagamento" onchange="aoMudarStatusPagamento()" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                                <option value="PAGO">Pago</option>
+                                <option value="A PAGAR">A Pagar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Vencimento <span id="lbl-venc-req" class="hidden text-rose-600">*</span></label>
+                            <input type="date" id="inputVencimento" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                        </div>
+                    </div>
+
+                    <!-- Linha 1b: Forma de Pagamento + Autor Automático -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Forma / Tipo</label>
                             <input type="text" id="inputTipo" placeholder="Ex: Pix, Boleto, Dinheiro, Cartão" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-medium text-stone-800 focus:outline-none focus:border-emerald-600">
                         </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Lançado por (automático)</label>
+                            <div id="lbl-autor-atual" class="w-full bg-stone-100 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-600 truncate">Usuário conectado</div>
+                        </div>
                     </div>
 
-                    <!-- Linha 2: Categoria e Subcategoria -->
+                    <!-- Linha 2: Centro de Custo e Subcategoria (Lista Fechada) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Categoria *</label>
+                            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Centro de Custo *</label>
                             <select id="inputCategoria" required onchange="aoMudarCategoriaForm()" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-                                <option value="">Selecione a categoria</option>
+                                <option value="">Selecione o centro de custo</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Subcategoria *</label>
-                            <select id="inputSubCategoria" required class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-                                <option value="">Selecione a categoria primeiro</option>
+                            <select id="inputSubCategoria" required onchange="aoMudarSubCategoriaForm()" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
+                                <option value="">Selecione o centro primeiro</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- Justificativa obrigatória quando Subcategoria = Outros -->
+                    <div id="box-justificativa-outros" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1.5">
+                        <label class="block text-[11px] font-bold text-amber-900 uppercase">Justificativa para "Outros" *</label>
+                        <input type="text" id="inputJustificativaOutros" placeholder="Explique brevemente por que não se encaixa nas outras subcategorias" class="w-full bg-white border border-amber-300 rounded-xl p-2 text-xs text-stone-800 focus:outline-none">
+                    </div>
+
+                    <!-- Rateio simples entre 2 centros de custo -->
+                    <div class="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2.5">
+                        <label class="flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer">
+                            <input type="checkbox" id="chkRateio" onchange="aoAlternarRateio()" class="rounded border-stone-300 text-emerald-700">
+                            <span>Ratear esta despesa entre 2 centros de custo (soma = 100%)</span>
+                        </label>
+                        <div id="box-rateio" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                            <div>
+                                <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">% Centro Principal</label>
+                                <input type="number" id="inputRateioPct1" min="1" max="99" value="50" oninput="atualizarRateioPreview(1)" class="w-full bg-white border border-stone-300 rounded-lg p-2 text-xs font-bold font-mono text-stone-800">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">2º Centro de Custo</label>
+                                <select id="inputRateioCentro2" onchange="atualizarRateioPreview(0)" class="w-full bg-white border border-stone-300 rounded-lg p-2 text-xs font-bold text-stone-800">
+                                    <option value="">Selecione</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">% 2º Centro</label>
+                                <input type="number" id="inputRateioPct2" min="1" max="99" value="50" oninput="atualizarRateioPreview(2)" class="w-full bg-white border border-stone-300 rounded-lg p-2 text-xs font-bold font-mono text-stone-800">
+                            </div>
+                            <p id="lbl-rateio-preview" class="sm:col-span-3 text-[11px] font-semibold text-emerald-800 font-mono"></p>
                         </div>
                     </div>
 
@@ -487,6 +544,17 @@
                             <label class="block text-[10px] font-bold text-stone-500 uppercase mb-1">Total (R$)</label>
                             <input type="number" step="any" id="inputTotal" readonly class="w-full bg-stone-200 border border-stone-300 rounded-lg p-2 text-xs font-black text-center font-mono text-rose-700">
                         </div>
+                    </div>
+
+                    <!-- Foto da Nota / Comprovante -->
+                    <div class="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-[11px] font-bold text-stone-600 uppercase">Foto da Nota / Comprovante</label>
+                            <button type="button" id="btn-remover-comprovante" onclick="removerComprovanteForm()" class="hidden text-[11px] font-bold text-rose-600 hover:underline">Remover foto</button>
+                        </div>
+                        <input type="file" id="inputComprovante" accept="image/*" capture="environment" onchange="aoSelecionarComprovante(event)" class="w-full text-xs text-stone-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-100 file:text-emerald-900 hover:file:bg-emerald-200">
+                        <input type="hidden" id="inputComprovanteData">
+                        <img id="preview-comprovante" src="" alt="Prévia da nota" class="hidden max-h-40 rounded-xl border border-stone-200 object-contain">
                     </div>
 
                     <!-- Linha 5: Observações Opcionais -->
@@ -549,6 +617,7 @@
                 <div id="msg-sem-extrato" class="hidden py-8 text-center text-stone-400 text-xs">
                     <i class="fas fa-circle-check text-2xl text-emerald-600 mb-1 block"></i>
                     Tudo conciliado! Não há transações pendentes no extrato.
+                    <p id="msg-amostra-ignorada" class="hidden mt-2 text-[10px] text-stone-400">Amostra de teste de out–nov/2025 ignorada automaticamente (não entra nos totais).</p>
                 </div>
             </div>
 
@@ -570,6 +639,19 @@
         </section>
 
     </main>
+
+    <!-- MODAL VISUALIZAÇÃO DE COMPROVANTE / NOTA -->
+    <div id="modal-comprovante" class="hidden fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) fecharModalComprovante()">
+        <div class="agro-card bg-white max-w-lg w-full p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+                <h3 id="modal-comprovante-titulo" class="text-xs font-extrabold text-stone-800 truncate">Comprovante da Despesa</h3>
+                <button type="button" onclick="fecharModalComprovante()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 hover:text-stone-800 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <img id="modal-comprovante-img" src="" alt="Nota fiscal / comprovante" class="w-full max-h-[70vh] object-contain rounded-xl border border-stone-200 bg-stone-50">
+        </div>
+    </div>
 
     <!-- ═══════════════════════════════════════════════════════
          BARRA DE NAVEGAÇÃO INFERIOR FIXA (BOTTOM NAV BAR)
@@ -618,8 +700,35 @@
          ═══════════════════════════════════════════════════════ -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, doc, writeBatch, getDocs, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, collection, doc, writeBatch, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { getAuth, onAuthStateChanged, signInWithPopup, signInAnonymously, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            canAccessModule,
+            fetchUserRole,
+            renderRoleBlockedOverlay,
+            moveToTrash,
+            paginateItems
+        } from "./core-platform.js";
+        import { getMonthKeyFromDate, isDateInClosedMonth } from "./inbox-closing-utils.js";
+        import {
+            MONTH_NAMES_PT,
+            normalizeDespesa,
+            parseFlexibleDate,
+            parseCurrencyBR,
+            formatCurrencyBRL,
+            formatDateBR,
+            filterByYearMonth
+        } from "./finance-utils.js";
+        import {
+            COST_CENTER_CATEGORIES,
+            CLOSED_COST_CENTERS,
+            MIN_PLAUSIBLE_YEAR,
+            filterValidBankPending,
+            isBankTestSample,
+            enrichExpense,
+            aggregateByCostCenter,
+            validateExpenseBeforeSave
+        } from "./expenses-utils.js";
 
         const firebaseConfig = window.globalFirebaseConfig || {
             apiKey: "AIzaSyB-B9s9lH62xvt9TKCMwvUbtQFPlwWIU7c",
@@ -635,18 +744,21 @@
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
 
-        const categoriasSubcategorias = {
-            "Granja": ["Ração", "Medicamentos", "Manutenção e Equipamentos", "Embalagens", "Outros"],
-            "Gado / Rebanho": ["Medicamentos", "Vacinas", "Sal Mineral", "Ração / Silagem", "Reprodução / IATF", "Brincos / Identificação", "Aquisição de Animais", "Frete Boiadeiro"],
-            "Pecuária": ["Alimentação", "Medicamentos", "Sanidade", "Reprodução", "Sal Mineral", "Vacinas"],
-            "Agricultura": ["Insumos", "Fertilizantes", "Sementes", "Mão de Obra", "Herbicidas"],
-            "Infraestrutura": ["Manutenção Predial", "Equipamentos", "Veículos / Trator", "Combustível", "Ferramentas", "Cercas"],
-            "Administrativo": ["Impostos / ITR", "Serviços", "Salários / Diárias", "Energia Elétrica", "Internet / Telefonia"],
-            "Outros": ["Diversos", "Frete / Transporte"]
-        };
+        const categoriasSubcategorias = COST_CENTER_CATEGORIES;
 
+        const hojeInit = new Date();
+        window.estadoFiltro = {
+            ano: String(hojeInit.getFullYear()),
+            mes: String(hojeInit.getMonth()),
+            categoria: 'all',
+            subcategoria: 'all',
+            status: 'all',
+            busca: ''
+        };
+        window.currentUser = null;
         window.todasDespesas = [];
         window.extratoPendente = [];
+        window.amostraBancoIgnorada = 0;
         let chartCatInstance = null;
         let chartMesInstance = null;
         let chartCompInstance = null;
@@ -684,12 +796,23 @@
             });
         };
 
-        onAuthStateChanged(auth, user => {
-            if (user) {
+        onAuthStateChanged(auth, async user => {
+            window.currentUser = user || null;
+            if (user && !user.isAnonymous) {
+                const appId = firebaseConfig.projectId || 'fazendawm-83f34';
+                const role = await fetchUserRole(db, appId, user, { doc, getDoc });
+                if (!canAccessModule(role, 'despesas')) {
+                    const loginScreen = document.getElementById('tela-login');
+                    if (loginScreen) loginScreen.classList.add('hidden');
+                    renderRoleBlockedOverlay('Despesas & Banco', role);
+                    return;
+                }
                 const loginScreen = document.getElementById('tela-login');
                 if (loginScreen) loginScreen.classList.add('hidden');
                 const avatarEl = document.getElementById('user-avatar');
                 if (avatarEl && user.photoURL) avatarEl.src = user.photoURL;
+                const autorEl = document.getElementById('lbl-autor-atual');
+                if (autorEl) autorEl.textContent = user.displayName || user.email || 'Sócio autenticado';
                 popularCategoriasForm();
                 popularFiltrosCategorias();
                 carregarDados();
@@ -704,6 +827,8 @@
             } else {
                 const loginScreen = document.getElementById('tela-login');
                 if (loginScreen) loginScreen.classList.remove('hidden');
+                const barraPer = document.getElementById('barra-periodo-compartilhada');
+                if (barraPer) barraPer.classList.add('hidden');
                 ['resumo', 'despesas', 'novo', 'conciliacao'].forEach(t => {
                     const sec = document.getElementById('tela-' + t);
                     if (sec) sec.classList.add('hidden');
@@ -725,37 +850,89 @@
             const targetBtn = document.getElementById('tab-nav-' + tela);
             if (targetBtn) targetBtn.classList.add('active');
 
+            const barraPer = document.getElementById('barra-periodo-compartilhada');
+            if (barraPer) {
+                if (tela === 'resumo' || tela === 'despesas') barraPer.classList.remove('hidden');
+                else barraPer.classList.add('hidden');
+            }
+
             if (tela === 'resumo' || tela === 'despesas') {
+                aplicarEstadoAosSelects();
                 filtrarDados();
             }
         };
 
         function parseDate(dateStr) {
-            if (!dateStr) return new Date();
-            if (dateStr instanceof Date) return dateStr;
-            if (dateStr.toDate && typeof dateStr.toDate === 'function') return dateStr.toDate();
-            if (typeof dateStr === 'string') {
-                const parts = dateStr.split('/');
-                if (parts.length === 3) return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-                if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) return new Date(dateStr + 'T00:00:00');
-            }
-            return new Date(dateStr);
+            return parseFlexibleDate(dateStr) || new Date();
         }
 
         function formatToFloat(currencyStr) {
-            if (typeof currencyStr === 'number') return currencyStr;
-            if (!currencyStr) return 0;
-            return parseFloat(String(currencyStr).replace('R$', '').trim().replace(/\./g, '').replace(',', '.')) || 0;
+            return parseCurrencyBR(currencyStr);
         }
 
         function formatBRL(val) {
-            return (val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            return formatCurrencyBRL(val);
         }
 
         function formatDataBr(d) {
-            if (!d) return '--';
-            const date = parseDate(d);
-            return date.toLocaleDateString('pt-BR');
+            return formatDateBR(d);
+        }
+
+        let filtroUrlAplicado = false;
+
+        function aplicarEstadoAosSelects() {
+            const selAno = document.getElementById('filtro-ano');
+            const selMes = document.getElementById('filtro-mes');
+            const selCat = document.getElementById('filtro-categoria');
+            const selSub = document.getElementById('filtro-subcategoria');
+            const selSt = document.getElementById('filtro-status');
+            const inpBusca = document.getElementById('filtro-busca');
+
+            if (selAno && selAno.options.length > 0) {
+                const hasAno = Array.from(selAno.options).some(o => o.value === window.estadoFiltro.ano);
+                if (hasAno) selAno.value = window.estadoFiltro.ano;
+            }
+            if (selMes) selMes.value = window.estadoFiltro.mes;
+            if (selCat) selCat.value = window.estadoFiltro.categoria;
+            if (selSub) selSub.value = window.estadoFiltro.subcategoria;
+            if (selSt) selSt.value = window.estadoFiltro.status;
+            if (inpBusca) inpBusca.value = window.estadoFiltro.busca;
+        }
+
+        window.sincronizarFiltrosEFiltrar = () => {
+            const selAno = document.getElementById('filtro-ano');
+            const selMes = document.getElementById('filtro-mes');
+            const selCat = document.getElementById('filtro-categoria');
+            const selSub = document.getElementById('filtro-subcategoria');
+            const selSt = document.getElementById('filtro-status');
+            const inpBusca = document.getElementById('filtro-busca');
+
+            if (selAno && selAno.value) window.estadoFiltro.ano = selAno.value;
+            if (selMes) window.estadoFiltro.mes = selMes.value;
+            if (selCat) window.estadoFiltro.categoria = selCat.value;
+            if (selSub) window.estadoFiltro.subcategoria = selSub.value;
+            if (selSt) window.estadoFiltro.status = selSt.value;
+            if (inpBusca) window.estadoFiltro.busca = inpBusca.value;
+
+            filtrarDados();
+        };
+
+        window.verAPagarNoExtrato = () => {
+            window.estadoFiltro.status = 'A PAGAR';
+            aplicarEstadoAosSelects();
+            nav('despesas');
+        };
+
+        function aplicarFiltroUrlSeHouver() {
+            if (filtroUrlAplicado) return;
+            const params = new URLSearchParams(window.location.search);
+            const anoParam = params.get('ano');
+            const mesParam = params.get('mes');
+
+            if (anoParam) window.estadoFiltro.ano = anoParam;
+            if (mesParam !== null) window.estadoFiltro.mes = mesParam;
+            aplicarEstadoAosSelects();
+            filtroUrlAplicado = true;
         }
 
         window.carregarDados = async (manual = false) => {
@@ -766,33 +943,30 @@
                 const snapDespesas = await getDocs(collection(db, "despesas"));
                 let despesas = [];
                 snapDespesas.forEach(d => {
-                    const data = d.data();
-                    const dataObj = parseDate(data.Data || data.Timestamp || data.timestamp || data.created_at || data.date);
-                    const totalNum = formatToFloat(data.Total !== undefined ? data.Total : (data.total || data.valor || data.amount || 0));
-                    despesas.push({
-                        docId: d.id,
-                        ...data,
-                        DataObj: parseDate(data.Data),
-                        TotalNum: formatToFloat(data.Total)
-                    });
+                    despesas.push(enrichExpense(normalizeDespesa(d.id, d.data())));
                 });
 
-                despesas.sort((a, b) => b.DataObj - a.DataObj);
+                despesas.sort((a, b) => (b.DataObj?.getTime() || 0) - (a.DataObj?.getTime() || 0));
                 window.todasDespesas = despesas;
 
-                // 2. Extrato Bancário
+                // 2. Extrato Bancário (ignora amostra de teste out-nov/2025)
                 const snapExtrato = await getDocs(collection(db, "extrato_bancario"));
-                let extratos = [];
+                const todosExtratos = [];
+                let ignorados = 0;
                 snapExtrato.forEach(d => {
-                    const data = d.data();
-                    if (!data.conciliado) {
-                        extratos.push({ docId: d.id, ...data });
+                    const item = { docId: d.id, ...d.data() };
+                    if (!item.conciliado && isBankTestSample(item)) {
+                        ignorados++;
                     }
+                    todosExtratos.push(item);
                 });
-                window.extratoPendente = extratos;
+                window.amostraBancoIgnorada = ignorados;
+                window.extratoPendente = filterValidBankPending(todosExtratos);
 
                 // Atualizar Anos Disponíveis no Filtro
                 popularAnosFiltro();
+                aplicarFiltroUrlSeHouver();
+                aplicarEstadoAosSelects();
 
                 // Atualizar Badges e Telas
                 atualizarBadges();
@@ -809,24 +983,34 @@
         };
 
         function popularAnosFiltro() {
-            const anos = [...new Set(window.todasDespesas.map(d => d.DataObj.getFullYear()))].filter(Boolean).sort((a, b) => b - a);
+            const anos = [...new Set(window.todasDespesas.map(d => d.DataObj?.getFullYear()))].filter(Boolean).sort((a, b) => b - a);
             const selectAno = document.getElementById('filtro-ano');
             const anoAtual = new Date().getFullYear();
             if (!anos.includes(anoAtual)) anos.unshift(anoAtual);
 
-            const valAtual = selectAno.value;
             selectAno.innerHTML = '<option value="all">Todos os Anos</option>';
             anos.forEach(a => {
-                selectAno.innerHTML += `<option value="${a}" ${a === anoAtual ? 'selected' : ''}>${a}</option>`;
+                const aviso = a < MIN_PLAUSIBLE_YEAR ? ' (verificar data)' : '';
+                selectAno.innerHTML += `<option value="${a}">${a}${aviso}</option>`;
             });
-            if (valAtual && anos.includes(Number(valAtual))) selectAno.value = valAtual;
+
+            if (window.estadoFiltro.ano === 'all' || anos.includes(Number(window.estadoFiltro.ano))) {
+                selectAno.value = window.estadoFiltro.ano;
+            } else {
+                window.estadoFiltro.ano = String(anoAtual);
+                selectAno.value = String(anoAtual);
+            }
         }
 
         function popularCategoriasForm() {
             const selectCat = document.getElementById('inputCategoria');
-            selectCat.innerHTML = '<option value="">Selecione a categoria</option>';
-            Object.keys(categoriasSubcategorias).sort().forEach(cat => {
+            const selectRateio2 = document.getElementById('inputRateioCentro2');
+            selectCat.innerHTML = '<option value="">Selecione o centro de custo</option>';
+            if (selectRateio2) selectRateio2.innerHTML = '<option value="">Selecione</option>';
+
+            CLOSED_COST_CENTERS.forEach(cat => {
                 selectCat.innerHTML += `<option value="${cat}">${cat}</option>`;
+                if (selectRateio2) selectRateio2.innerHTML += `<option value="${cat}">${cat}</option>`;
             });
             document.getElementById('inputData').value = new Date().toISOString().split('T')[0];
         }
@@ -840,12 +1024,141 @@
                     selectSub.innerHTML += `<option value="${sub}">${sub}</option>`;
                 });
             }
+            aoMudarSubCategoriaForm();
+            atualizarRateioPreview(0);
+        };
+
+        window.aoMudarSubCategoriaForm = () => {
+            const sub = document.getElementById('inputSubCategoria').value;
+            const box = document.getElementById('box-justificativa-outros');
+            const inp = document.getElementById('inputJustificativaOutros');
+            if (!box || !inp) return;
+            if (sub === 'Outros') {
+                box.classList.remove('hidden');
+                inp.required = true;
+            } else {
+                box.classList.add('hidden');
+                inp.required = false;
+            }
+        };
+
+        window.aoMudarStatusPagamento = () => {
+            const st = document.getElementById('inputStatusPagamento').value;
+            const venc = document.getElementById('inputVencimento');
+            const req = document.getElementById('lbl-venc-req');
+            if (st === 'A PAGAR') {
+                if (req) req.classList.remove('hidden');
+                if (venc && !venc.value) venc.value = document.getElementById('inputData').value || new Date().toISOString().split('T')[0];
+            } else {
+                if (req) req.classList.add('hidden');
+            }
+        };
+
+        window.aoAlternarRateio = () => {
+            const chk = document.getElementById('chkRateio');
+            const box = document.getElementById('box-rateio');
+            if (!chk || !box) return;
+            if (chk.checked) {
+                box.classList.remove('hidden');
+                atualizarRateioPreview(1);
+            } else {
+                box.classList.add('hidden');
+            }
+        };
+
+        window.atualizarRateioPreview = (changedField = 0) => {
+            const p1El = document.getElementById('inputRateioPct1');
+            const p2El = document.getElementById('inputRateioPct2');
+            const c1 = document.getElementById('inputCategoria')?.value || 'Centro 1';
+            const c2 = document.getElementById('inputRateioCentro2')?.value || 'Centro 2';
+            const lbl = document.getElementById('lbl-rateio-preview');
+            if (!p1El || !p2El || !lbl) return;
+
+            let p1 = Number(p1El.value) || 0;
+            let p2 = Number(p2El.value) || 0;
+            if (changedField === 1 && p1 >= 1 && p1 <= 99) {
+                p2 = 100 - p1;
+                p2El.value = p2;
+            } else if (changedField === 2 && p2 >= 1 && p2 <= 99) {
+                p1 = 100 - p2;
+                p1El.value = p1;
+            }
+
+            const total = parseFloat(document.getElementById('inputTotal')?.value) || 0;
+            const v1 = Math.round(total * (p1 / 100) * 100) / 100;
+            const v2 = Math.round((total - v1) * 100) / 100;
+            lbl.textContent = `${c1}: ${p1}% (${formatBRL(v1)})  •  ${c2}: ${p2}% (${formatBRL(v2)})`;
+        };
+
+        window.aoSelecionarComprovante = (event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1024;
+                    let { width, height } = img;
+                    if (width > maxDim || height > maxDim) {
+                        const ratio = Math.min(maxDim / width, maxDim / height);
+                        width = Math.round(width * ratio);
+                        height = Math.round(height * ratio);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('inputComprovanteData').value = dataUrl;
+                    const prev = document.getElementById('preview-comprovante');
+                    prev.src = dataUrl;
+                    prev.classList.remove('hidden');
+                    document.getElementById('btn-remover-comprovante').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.removerComprovanteForm = () => {
+            document.getElementById('inputComprovante').value = '';
+            document.getElementById('inputComprovanteData').value = '';
+            const prev = document.getElementById('preview-comprovante');
+            prev.src = '';
+            prev.classList.add('hidden');
+            document.getElementById('btn-remover-comprovante').classList.add('hidden');
+        };
+
+        window.verComprovante = (docId) => {
+            const d = window.todasDespesas.find(x => x.docId === docId);
+            if (!d || !d.ComprovanteUrl) return showToast("Sem comprovante anexado.", "info");
+            document.getElementById('modal-comprovante-titulo').textContent = `${d.Descrição || 'Comprovante'} (${formatDataBr(d.DataObj || d.Data)})`;
+            document.getElementById('modal-comprovante-img').src = d.ComprovanteUrl;
+            document.getElementById('modal-comprovante').classList.remove('hidden');
+        };
+
+        window.fecharModalComprovante = () => {
+            document.getElementById('modal-comprovante').classList.add('hidden');
+        };
+
+        window.marcarDespesaComoPaga = async (docId) => {
+            try {
+                await updateDoc(doc(db, "despesas", docId), {
+                    StatusPagamento: 'PAGO',
+                    PagoEm: serverTimestamp()
+                });
+                showToast("Despesa marcada como PAGA!", "success");
+                carregarDados();
+            } catch (err) {
+                showToast("Erro ao atualizar status: " + err.message, "error");
+            }
         };
 
         function popularFiltrosCategorias() {
             const selectCat = document.getElementById('filtro-categoria');
-            selectCat.innerHTML = '<option value="all">Todas as Categorias</option>';
-            Object.keys(categoriasSubcategorias).sort().forEach(cat => {
+            selectCat.innerHTML = '<option value="all">Todos os Centros</option>';
+            CLOSED_COST_CENTERS.forEach(cat => {
                 selectCat.innerHTML += `<option value="${cat}">${cat}</option>`;
             });
         }
@@ -866,26 +1179,34 @@
             const pu = parseFloat(document.getElementById('inputPrecoUnitario').value) || 0;
             const total = (qtd * pu).toFixed(2);
             document.getElementById('inputTotal').value = total;
+            atualizarRateioPreview(0);
         };
 
-        // Filtros e Renderização
+        // Filtros e Renderização (Estado único compartilhado entre Resumo e Extrato)
         window.filtrarDados = () => {
-            const ano = document.getElementById('filtro-ano').value;
-            const mes = document.getElementById('filtro-mes').value;
-            const busca = (document.getElementById('filtro-busca')?.value || '').toLowerCase().trim();
-            const cat = document.getElementById('filtro-categoria')?.value || 'all';
-            const sub = document.getElementById('filtro-subcategoria')?.value || 'all';
+            const { ano, mes, categoria: cat, subcategoria: sub, status: st } = window.estadoFiltro;
+            const busca = (window.estadoFiltro.busca || '').toLowerCase().trim();
 
-            let filtradas = window.todasDespesas.filter(d => {
-                if (ano !== 'all' && d.DataObj.getFullYear() != ano) return false;
-                if (mes !== 'all' && d.DataObj.getMonth() != mes) return false;
-                if (cat !== 'all' && d.Categoria !== cat) return false;
+            const lblPeriodo = document.getElementById('lbl-periodo-ativo');
+            if (lblPeriodo) {
+                const mesNome = mes === 'all' ? 'Ano Todo' : (MONTH_NAMES_PT[Number(mes)] || 'Mês');
+                const anoNome = ano === 'all' ? 'Todos os anos' : ano;
+                lblPeriodo.textContent = mes === 'all' ? anoNome : `${mesNome}/${anoNome}`;
+            }
+
+            let filtradas = filterByYearMonth(window.todasDespesas, ano, mes, 'DataObj').filter(d => {
+                if (cat !== 'all') {
+                    const matchCentro = d.Categoria === cat || (Array.isArray(d.Rateio) && d.Rateio.some(r => r.centro === cat));
+                    if (!matchCentro) return false;
+                }
                 if (sub !== 'all' && d['Sub Categoria'] !== sub) return false;
+                if (st !== 'all' && d.StatusPagamento !== st) return false;
                 if (busca) {
                     const desc = (d.Descrição || '').toLowerCase();
                     const tipo = (d.Tipo || '').toLowerCase();
                     const obs = (d.Observações || '').toLowerCase();
-                    if (!desc.includes(busca) && !tipo.includes(busca) && !obs.includes(busca)) return false;
+                    const autor = (d.Autor || '').toLowerCase();
+                    if (!desc.includes(busca) && !tipo.includes(busca) && !obs.includes(busca) && !autor.includes(busca)) return false;
                 }
                 return true;
             });
@@ -903,8 +1224,8 @@
             document.getElementById('kpi-qtd-lancamentos').innerText = `${qtd} lançamento${qtd === 1 ? '' : 's'}`;
 
             // Média por dia
-            const anoVal = document.getElementById('filtro-ano').value;
-            const mesVal = document.getElementById('filtro-mes').value;
+            const anoVal = window.estadoFiltro.ano;
+            const mesVal = window.estadoFiltro.mes;
             let diasPeriodo = 30;
             if (mesVal !== 'all') {
                 const ano = anoVal === 'all' ? new Date().getFullYear() : Number(anoVal);
@@ -915,12 +1236,8 @@
             const mediaDia = total > 0 ? (total / diasPeriodo) : 0;
             document.getElementById('kpi-media-dia').innerText = formatBRL(mediaDia);
 
-            // Maior Categoria
-            const catMap = {};
-            lista.forEach(d => {
-                const c = d.Categoria || 'Outros';
-                catMap[c] = (catMap[c] || 0) + d.TotalNum;
-            });
+            // Maior Centro de Custo (respeitando rateio)
+            const catMap = aggregateByCostCenter(lista);
             const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
             if (topCat) {
                 document.getElementById('kpi-maior-categoria').innerText = topCat[0];
@@ -930,8 +1247,14 @@
                 document.getElementById('kpi-maior-categoria-val').innerText = 'R$ 0,00';
             }
 
-            // Pendentes
-            document.getElementById('kpi-pendentes-extrato').innerText = window.extratoPendente.length;
+            // Contas A Pagar no período filtrado
+            const aPagar = lista.filter(d => d.StatusPagamento === 'A PAGAR');
+            const totalAPagar = aPagar.reduce((acc, d) => acc + d.TotalNum, 0);
+            const elAPagarVal = document.getElementById('kpi-a-pagar-valor');
+            const elAPagarQtd = document.getElementById('kpi-a-pagar-qtd');
+            if (elAPagarVal) elAPagarVal.innerText = formatBRL(totalAPagar);
+            if (elAPagarQtd) elAPagarQtd.innerText = `${aPagar.length} ${aPagar.length === 1 ? 'pendente' : 'pendentes'}`;
+
             document.getElementById('lbl-qtd-despesas').innerText = `${qtd} despesas encontradas`;
             document.getElementById('lbl-soma-despesas').innerText = `Total: ${formatBRL(total)}`;
         }
@@ -962,18 +1285,51 @@
             msgSem.classList.add('hidden');
 
             lista.forEach(d => {
-                const dataFormatada = formatDataBr(d.Data || d.DataObj);
+                const dataFormatada = formatDataBr(d.DataObj || d.Data);
                 const valorFormatado = formatBRL(d.TotalNum);
+
+                const statusBadge = d.StatusPagamento === 'A PAGAR'
+                    ? (d.isVencida
+                        ? `<span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded text-[9px] font-black uppercase">VENCIDA</span>`
+                        : `<span class="px-1.5 py-0.5 bg-amber-100 text-amber-900 rounded text-[9px] font-black uppercase">A PAGAR</span>`)
+                    : `<span class="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[9px] font-black uppercase">PAGO</span>`;
+
+                const rateioBadge = Array.isArray(d.Rateio) && d.Rateio.length === 2
+                    ? `<span class="block text-[10px] text-sky-700 font-semibold mt-0.5">Rateio: ${d.Rateio[0].percentual}% ${d.Rateio[0].centro} • ${d.Rateio[1].percentual}% ${d.Rateio[1].centro}</span>`
+                    : '';
+
+                const metaExtra = [
+                    d.VencimentoBr ? `Venc: ${d.VencimentoBr}` : '',
+                    d.Autor ? `Por: ${d.Autor}` : ''
+                ].filter(Boolean).join(' • ');
+
+                const btnNotaDesktop = d.ComprovanteUrl
+                    ? `<button onclick="verComprovante('${d.docId}')" class="p-1.5 text-emerald-700 hover:text-emerald-900 transition mr-1" title="Ver nota anexada"><i class="fas fa-image text-xs"></i></button>`
+                    : '';
+                const btnPagarDesktop = d.StatusPagamento === 'A PAGAR'
+                    ? `<button onclick="marcarDespesaComoPaga('${d.docId}')" class="p-1.5 text-amber-700 hover:text-emerald-700 transition mr-1" title="Marcar como Pago"><i class="fas fa-check-circle text-xs"></i></button>`
+                    : '';
 
                 // Linha Desktop
                 tbody.innerHTML += `
                     <tr class="hover:bg-stone-50/80 transition">
-                        <td class="px-4 py-3 font-mono font-bold text-stone-700 whitespace-nowrap">${dataFormatada}</td>
-                        <td class="px-4 py-3"><span class="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md font-bold text-[10px]">${d.Categoria || 'Geral'}</span></td>
+                        <td class="px-4 py-3 font-mono font-bold text-stone-700 whitespace-nowrap">
+                            ${dataFormatada}
+                            <div class="mt-0.5">${statusBadge}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md font-bold text-[10px]" ${d.categoriaMigrada ? `title="Migrado de: ${d.CategoriaOriginal}"` : ''}>${d.Categoria || 'Estrutura'}</span>
+                            ${rateioBadge}
+                        </td>
                         <td class="px-4 py-3 text-stone-600 font-medium">${d['Sub Categoria'] || '-'}</td>
-                        <td class="px-4 py-3 font-bold text-stone-900">${d.Descrição || '-'} ${d.Tipo ? `<span class="text-[10px] text-stone-400 font-normal">(${d.Tipo})</span>` : ''}</td>
+                        <td class="px-4 py-3 font-bold text-stone-900">
+                            ${d.Descrição || '-'} ${d.Tipo ? `<span class="text-[10px] text-stone-400 font-normal">(${d.Tipo})</span>` : ''}
+                            ${metaExtra ? `<span class="block text-[10px] text-stone-400 font-normal mt-0.5">${metaExtra}</span>` : ''}
+                        </td>
                         <td class="px-4 py-3 text-right font-black font-mono text-rose-700 whitespace-nowrap">${valorFormatado}</td>
                         <td class="px-4 py-3 text-center whitespace-nowrap">
+                            ${btnNotaDesktop}
+                            ${btnPagarDesktop}
                             <button onclick="editarDespesa('${d.docId}')" class="p-1.5 text-stone-500 hover:text-emerald-800 transition mr-1" title="Editar"><i class="fas fa-pen text-xs"></i></button>
                             <button onclick="excluirDespesa('${d.docId}')" class="p-1.5 text-stone-400 hover:text-rose-600 transition" title="Excluir"><i class="fas fa-trash text-xs"></i></button>
                         </td>
@@ -991,9 +1347,12 @@
                                 <div>
                                     <h4 class="font-extrabold text-xs text-stone-900 leading-tight">${d.Descrição || 'Sem descrição'}</h4>
                                     <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                                        <span class="px-2 py-0.2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[9px] font-black uppercase">${d.Categoria || 'Geral'}</span>
+                                        <span class="px-2 py-0.2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[9px] font-black uppercase">${d.Categoria || 'Estrutura'}</span>
                                         ${d['Sub Categoria'] ? `<span class="text-[10px] text-stone-500 font-semibold">• ${d['Sub Categoria']}</span>` : ''}
+                                        ${statusBadge}
                                     </div>
+                                    ${rateioBadge}
+                                    ${metaExtra ? `<p class="text-[10px] text-stone-400 mt-0.5">${metaExtra}</p>` : ''}
                                 </div>
                             </div>
                             <div class="text-right shrink-0">
@@ -1004,7 +1363,9 @@
 
                         ${d.Observações ? `<p class="text-[11px] text-stone-500 bg-stone-50 p-2 rounded-lg border border-stone-100 font-medium">${d.Observações}</p>` : ''}
 
-                        <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-stone-100">
+                        <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-stone-100 flex-wrap">
+                            ${d.ComprovanteUrl ? `<button onclick="verComprovante('${d.docId}')" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg text-xs font-bold flex items-center gap-1"><i class="fas fa-image text-[10px]"></i> Nota</button>` : ''}
+                            ${d.StatusPagamento === 'A PAGAR' ? `<button onclick="marcarDespesaComoPaga('${d.docId}')" class="px-2.5 py-1.5 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold flex items-center gap-1"><i class="fas fa-check text-[10px]"></i> Pagar</button>` : ''}
                             <button onclick="editarDespesa('${d.docId}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-bold flex items-center gap-1 active:scale-95 transition">
                                 <i class="fas fa-pen text-[10px]"></i> Editar
                             </button>
@@ -1019,13 +1380,9 @@
 
         // Gráficos Chart.js
         function renderizarGraficos(lista) {
-            // 1. Donut Categorias
+            // 1. Donut Categorias (respeitando rateio)
             const ctxCat = document.getElementById('chartCategoria');
-            const catMap = {};
-            lista.forEach(d => {
-                const c = d.Categoria || 'Outros';
-                catMap[c] = (catMap[c] || 0) + d.TotalNum;
-            });
+            const catMap = aggregateByCostCenter(lista);
             const labelsCat = Object.keys(catMap);
             const dataCat = Object.values(catMap);
             const totalGeral = dataCat.reduce((a, b) => a + b, 0);
@@ -1067,7 +1424,7 @@
 
             const gastosMensais = Array(12).fill(0);
             window.todasDespesas.forEach(d => {
-                if (d.DataObj.getFullYear() === anoAlvo) {
+                if (d.DataObj && d.DataObj.getFullYear() === anoAlvo) {
                     gastosMensais[d.DataObj.getMonth()] += d.TotalNum;
                 }
             });
@@ -1104,6 +1461,7 @@
             const dadosAnterior = Array(12).fill(0);
 
             window.todasDespesas.forEach(d => {
+                if (!d.DataObj) return;
                 const y = d.DataObj.getFullYear();
                 const m = d.DataObj.getMonth();
                 if (y === anoAtual) dadosAtual[m] += d.TotalNum;
@@ -1141,23 +1499,84 @@
             const extratoId = document.getElementById('conciliando-extrato-id').value;
 
             const dataOriginal = document.getElementById('inputData').value;
+            try {
+                const appIdMain = firebaseConfig.projectId || 'fazendawm-83f34';
+                const mKey = getMonthKeyFromDate(dataOriginal);
+                if (mKey) {
+                    const closeSnap = await getDoc(doc(db, `artifacts/${appIdMain}/public/data/monthly_closings`, mKey));
+                    if (closeSnap.exists() && isDateInClosedMonth(dataOriginal, { [mKey]: closeSnap.data() })) {
+                        return showToast(`O mês ${mKey} está FECHADO (somente leitura). Reabra em Pendências & Fechamento.`, "error");
+                    }
+                }
+            } catch (_) {}
             const [year, month, day] = dataOriginal.split('-');
             const dataDisplay = `${day}/${month}/${year}`;
 
             const totalVal = parseFloat(document.getElementById('inputTotal').value) || 0;
             const puVal = parseFloat(document.getElementById('inputPrecoUnitario').value) || 0;
             const qtdVal = document.getElementById('inputQuantidade').value || '1';
+            const categoria = document.getElementById('inputCategoria').value;
+            const subCategoria = document.getElementById('inputSubCategoria').value;
+            const descricao = document.getElementById('inputDescricao').value.trim();
+            const observacoes = document.getElementById('inputObservacoes').value.trim();
+            const justificativaOutros = (document.getElementById('inputJustificativaOutros')?.value || '').trim();
+            const statusPagamento = document.getElementById('inputStatusPagamento')?.value || 'PAGO';
+            const vencimento = document.getElementById('inputVencimento')?.value || '';
+            const comprovanteUrl = document.getElementById('inputComprovanteData')?.value || '';
+            const rateioEnabled = Boolean(document.getElementById('chkRateio')?.checked);
+            const centro2 = document.getElementById('inputRateioCentro2')?.value || '';
+            const pct1 = Number(document.getElementById('inputRateioPct1')?.value || 50);
+            const pct2 = Number(document.getElementById('inputRateioPct2')?.value || 50);
+
+            const check = validateExpenseBeforeSave({
+                dateIso: dataOriginal,
+                total: totalVal,
+                categoria,
+                subCategoria,
+                descricao,
+                observacoes,
+                justificativaOutros,
+                rateioEnabled,
+                centro2,
+                pct1,
+                pct2,
+                existingDespesas: window.todasDespesas,
+                ignoreDocId: editId || null
+            });
+
+            if (!check.valid) {
+                return showToast(check.errors[0], "error");
+            }
+
+            for (const warn of check.warnings) {
+                if (!confirm(warn)) return;
+            }
+
+            const existingEdit = editId ? window.todasDespesas.find(d => d.docId === editId) : null;
+            const autorNome = window.currentUser?.displayName || window.currentUser?.email || 'Sócio';
+            const autorEmail = window.currentUser?.email || '';
 
             const payload = {
                 Data: dataDisplay,
-                Categoria: document.getElementById('inputCategoria').value,
-                "Sub Categoria": document.getElementById('inputSubCategoria').value,
+                Categoria: categoria,
+                "Sub Categoria": subCategoria,
                 Tipo: document.getElementById('inputTipo').value.trim(),
-                Descrição: document.getElementById('inputDescricao').value.trim(),
+                Descrição: descricao,
                 Quantidade: qtdVal,
                 "Preço Unitário": puVal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
                 Total: totalVal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
-                Observações: document.getElementById('inputObservacoes').value.trim(),
+                Observações: justificativaOutros && !observacoes.includes(justificativaOutros)
+                    ? (observacoes ? `${observacoes} | Justificativa Outros: ${justificativaOutros}` : `Justificativa Outros: ${justificativaOutros}`)
+                    : observacoes,
+                JustificativaOutros: justificativaOutros,
+                StatusPagamento: statusPagamento,
+                Vencimento: vencimento,
+                ComprovanteUrl: comprovanteUrl,
+                Rateio: check.rateio,
+                Autor: existingEdit?.Autor || autorNome,
+                AutorEmail: existingEdit?.AutorEmail || autorEmail,
+                CategoriaOriginal: existingEdit?.CategoriaOriginal || categoria,
+                SubCategoriaOriginal: existingEdit?.SubCategoriaOriginal || subCategoria,
                 Timestamp: serverTimestamp()
             };
 
@@ -1204,9 +1623,18 @@
 
             const dateObj = despesa.DataObj || parseDate(despesa.Data);
             document.getElementById('inputData').value = dateObj.toISOString().split('T')[0];
+            document.getElementById('inputStatusPagamento').value = despesa.StatusPagamento || 'PAGO';
+            document.getElementById('inputVencimento').value = despesa.VencimentoIso || '';
+            aoMudarStatusPagamento();
+
             document.getElementById('inputCategoria').value = despesa.Categoria || '';
             aoMudarCategoriaForm();
             document.getElementById('inputSubCategoria').value = despesa['Sub Categoria'] || '';
+            aoMudarSubCategoriaForm();
+            if (despesa.JustificativaOutros) {
+                document.getElementById('inputJustificativaOutros').value = despesa.JustificativaOutros;
+            }
+
             document.getElementById('inputTipo').value = despesa.Tipo || '';
             document.getElementById('inputDescricao').value = despesa.Descrição || '';
             document.getElementById('inputQuantidade').value = formatToFloat(despesa.Quantidade) || 1;
@@ -1218,6 +1646,23 @@
             document.getElementById('inputPrecoUnitario').value = pu.toFixed(2);
             document.getElementById('inputTotal').value = total.toFixed(2);
             document.getElementById('inputObservacoes').value = despesa.Observações || '';
+
+            if (despesa.ComprovanteUrl) {
+                document.getElementById('inputComprovanteData').value = despesa.ComprovanteUrl;
+                const prev = document.getElementById('preview-comprovante');
+                prev.src = despesa.ComprovanteUrl;
+                prev.classList.remove('hidden');
+                document.getElementById('btn-remover-comprovante').classList.remove('hidden');
+            }
+
+            if (Array.isArray(despesa.Rateio) && despesa.Rateio.length === 2) {
+                document.getElementById('chkRateio').checked = true;
+                document.getElementById('box-rateio').classList.remove('hidden');
+                document.getElementById('inputRateioPct1').value = despesa.Rateio[0].percentual;
+                document.getElementById('inputRateioCentro2').value = despesa.Rateio[1].centro;
+                document.getElementById('inputRateioPct2').value = despesa.Rateio[1].percentual;
+                atualizarRateioPreview(0);
+            }
 
             nav('novo');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1232,15 +1677,34 @@
             document.getElementById('btn-cancelar-edicao').classList.add('hidden');
             document.getElementById('inputQuantidade').value = '1';
             document.getElementById('inputData').value = new Date().toISOString().split('T')[0];
-            document.getElementById('inputSubCategoria').innerHTML = '<option value="">Selecione a categoria primeiro</option>';
+            document.getElementById('inputStatusPagamento').value = 'PAGO';
+            document.getElementById('inputVencimento').value = '';
+            document.getElementById('box-justificativa-outros').classList.add('hidden');
+            document.getElementById('chkRateio').checked = false;
+            document.getElementById('box-rateio').classList.add('hidden');
+            removerComprovanteForm();
+            document.getElementById('inputSubCategoria').innerHTML = '<option value="">Selecione o centro primeiro</option>';
         };
 
-        // Exclusão de Despesa
+        // Exclusão de Despesa (move para lixeira de 30 dias antes de excluir)
         window.excluirDespesa = async (docId) => {
-            if (!confirm("Deseja realmente EXCLUIR esta despesa?")) return;
+            if (!confirm("Mover esta despesa para a lixeira (restaurável por 30 dias)?")) return;
             try {
+                const appId = firebaseConfig.projectId || 'fazendawm-83f34';
+                const item = (window.todasDespesas || []).find(d => d.docId === docId);
+                if (item) {
+                    const { DataObj, dataObj, VencimentoObj, ...rawSave } = item;
+                    await moveToTrash(db, appId, {
+                        modulo: 'Despesas',
+                        colecao: 'despesas',
+                        docId,
+                        resumo: `${item.Descrição || 'Despesa'} (${formatBRL(item.TotalNum)})`,
+                        dados: rawSave,
+                        user: auth.currentUser
+                    }, { collection, addDoc });
+                }
                 await deleteDoc(doc(db, "despesas", docId));
-                showToast("Despesa excluída!", "info");
+                showToast("Despesa movida para a lixeira (30 dias).", "info");
                 carregarDados();
             } catch (err) {
                 showToast("Erro ao excluir: " + err.message, "error");
@@ -1251,7 +1715,13 @@
         function renderizarExtratoPendentes() {
             const container = document.getElementById('lista-extrato-pendente');
             const msgSem = document.getElementById('msg-sem-extrato');
+            const msgAmostra = document.getElementById('msg-amostra-ignorada');
             container.innerHTML = '';
+
+            if (msgAmostra) {
+                if (window.amostraBancoIgnorada > 0) msgAmostra.classList.remove('hidden');
+                else msgAmostra.classList.add('hidden');
+            }
 
             if (window.extratoPendente.length === 0) {
                 msgSem.classList.remove('hidden');
